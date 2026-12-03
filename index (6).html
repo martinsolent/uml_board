@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UMLboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400;1,9..40,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm working tool for students and lecturers, no decoration
+   IDEA: a drafting table with a stencil tray of UML shapes beside it
+   PICTURE: the live canvas, opened mid-use on worked example diagrams
+   COLOUR and TYPE: GitHub-style neutrals with one blue accent; DM Sans + JetBrains Mono
+   LAYOUT: toolbar, stencil tray left, canvas centre, properties right, diagram tabs below */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1117);--panel:light-dark(#f6f8fa,#151b23);--line:light-dark(#d1d9e0,#2a313c);
+--ink:light-dark(#1f2328,#e6edf3);--mute:light-dark(#59636e,#9198a1);--acc:light-dark(#0969da,#4493f8);
+--hover:light-dark(#eef1f4,#1f2630);--canvas:light-dark(#fbfcfd,#0d1117);--grid:light-dark(#d5dbe1,#262d36);
+--nbg:light-dark(#ffffff,#161b22);--nst:light-dark(#1f2328,#c9d1d9);--ntx:light-dark(#1f2328,#e6edf3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 'DM Sans',system-ui,sans-serif;display:grid;grid-template-rows:50px minmax(0,1fr) 38px;height:100vh;height:100dvh;overflow:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{display:flex;align-items:center;gap:6px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel);overflow-x:auto}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;margin-right:6px;white-space:nowrap}
+.brand svg{width:22px;height:22px;color:var(--acc)}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
+.sp{flex:1}
+.btn{height:32px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-weight:500;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--acc);color:#fff;border-color:transparent}
+.btn.icon{width:32px;padding:0;justify-content:center}
+.btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn.danger{color:light-dark(#cf222e,#ff7b72)}
+#bTheme .sun{display:none}.dark #bTheme .sun{display:block}.dark #bTheme .moon{display:none}
+#zl{min-width:52px;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:12px}
+.main{display:grid;grid-template-columns:204px minmax(0,1fr) 272px;min-height:0}
+.pal{overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:6px 10px 16px}
+.pal h3{font-size:12px;color:var(--mute);margin:14px 2px 6px;font-weight:600}
+.pal .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px;border:1px solid transparent;border-radius:6px;background:none;font-size:11px;cursor:grab;color:var(--ink)}
+.item:hover{background:var(--hover);border-color:var(--line)}
+.item svg{width:32px;height:24px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}
+.rels{display:flex;flex-direction:column;gap:2px}
+.rels button{display:flex;align-items:center;gap:8px;padding:5px 6px;border:1px solid transparent;border-radius:6px;background:none;cursor:pointer;font-size:12px;text-align:left}
+.rels button:hover{background:var(--hover)}
+.rels button.on{background:color-mix(in srgb,var(--acc) 13%,transparent);border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+.rels svg{flex:none;overflow:visible}
+.rl{fill:none;stroke:var(--nst);stroke-width:1.4}.rd{stroke-dasharray:6 4}.rdot{stroke-dasharray:2 3}
+#stage{position:relative;overflow:hidden;background:var(--canvas)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#cv.panning{cursor:grabbing}
+.status{position:absolute;left:10px;bottom:10px;font-size:12px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 9px;pointer-events:none;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.props{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px 14px 24px}
+.props h2{font-size:15px;margin:0 0 4px;font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+.props label{display:block;font-size:12px;color:var(--mute);margin:13px 0 4px;font-weight:500}
+.props input[type=text],.props textarea,.props select,.out{width:100%;font:13px 'DM Sans',sans-serif;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical}
+.props textarea.mono,.out{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.5}
+.hint{font-size:12px;color:var(--mute);margin:4px 0 0}
+.chk{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:13px!important}
+.sw{display:flex;gap:7px;flex-wrap:wrap}
+.sw button{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);cursor:pointer;padding:0}
+.sw button.on{outline:2px solid var(--acc);outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.al{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.help{margin:16px 0 0;padding:0;list-style:none;font-size:13px;color:var(--mute)}
+.help li{padding:7px 0;border-top:1px solid var(--line)}
+.help b{color:var(--ink);font-weight:600}
+kbd{font:11px 'JetBrains Mono',monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg);color:var(--ink)}
+.tabs{display:flex;align-items:stretch;border-top:1px solid var(--line);background:var(--panel);overflow-x:auto}
+.tab{display:flex;align-items:center;gap:4px;padding:0 6px 0 14px;border:0;border-right:1px solid var(--line);font-size:13px;cursor:pointer;white-space:nowrap;color:var(--mute);background:none;flex:none}
+.tab.on{background:var(--bg);color:var(--ink);box-shadow:inset 0 2px 0 var(--acc)}
+.tab .tn{outline:none;padding:2px 0}
+.tab .x{border:0;background:none;cursor:pointer;color:var(--mute);width:24px;height:24px;border-radius:4px;font-size:15px;line-height:1}
+.tab .x:hover{background:var(--hover);color:var(--ink)}
+.tab.add{padding:0 14px;color:var(--acc);font-weight:500}
+.menu{position:fixed;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:4px;min-width:220px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:5px;cursor:pointer;font-size:13px}
+.menu button:hover{background:var(--hover)}
+#modal{position:fixed;inset:0;background:rgba(1,4,9,.5);display:none;place-items:center;z-index:30;padding:16px}
+#modal.open{display:grid}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:10px;width:min(680px,100%);max-height:88vh;overflow:auto;padding:18px 20px 20px}
+.box .bh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.box h2{margin:0;font-size:17px}
+.prev{display:block;max-width:100%;max-height:52vh;margin:8px auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.box input[type=file]{margin:8px 0}
+/* canvas-only */
+.node{cursor:move}.edge{cursor:pointer}
+.edge .hit{fill:none;stroke:transparent;stroke-width:11}
+.edge.on .el{stroke:var(--acc);stroke-width:2.2}
+.port{fill:var(--bg);stroke:var(--acc);stroke-width:2;cursor:crosshair}
+.port:hover{fill:var(--acc)}
+.sel-box{fill:none;stroke:var(--acc);stroke-width:1.5;stroke-dasharray:4 3;pointer-events:none}
+.rh{fill:var(--bg);stroke:var(--acc);stroke-width:1.5;cursor:nwse-resize}
+.tmp{stroke:var(--acc);stroke-width:1.6;stroke-dasharray:5 4;pointer-events:none}
+.marq{fill:color-mix(in srgb,var(--acc) 10%,transparent);stroke:var(--acc);stroke-width:1;pointer-events:none}
+.gd{fill:var(--grid)}
+@media(max-width:860px){
+ .main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ .pal{border-right:0;border-bottom:1px solid var(--line);display:flex;gap:14px;overflow-x:auto;padding:2px 10px 6px}
+ .pal section{flex:none}.pal h3{margin:6px 2px 4px}
+ .pal .grid{grid-template-columns:repeat(6,50px)}
+ .rels{display:grid;grid-template-columns:repeat(2,150px)}
+ .props{border-left:0;border-top:1px solid var(--line);max-height:34vh}
+ .lbl{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="9" height="8" rx="1"/><rect x="13" y="13" width="9" height="8" rx="1"/><path d="M6.5 11v5.5H13"/></svg>UMLboard</div>
+ <div class="sep"></div>
+ <button class="btn icon" id="bUndo" title="Undo (Ctrl/⌘+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+ <button class="btn icon" id="bRedo" title="Redo (Ctrl/⌘+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+ <div class="sep"></div>
+ <button class="btn icon" id="bZo" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+ <button class="btn" id="zl" title="Reset to 100%">100%</button>
+ <button class="btn icon" id="bZi" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+ <button class="btn" id="bFit" title="Fit diagram to screen (Shift+1)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl">Fit</span></button>
+ <div class="sp"></div>
+ <button class="btn icon" id="bTheme" title="Switch to dark mode" aria-label="Switch to dark mode"><svg viewBox="0 0 24 24" class="moon"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><svg viewBox="0 0 24 24" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+ <div class="sep"></div>
+ <button class="btn" id="bNew" data-menu><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">New diagram</span></button>
+ <button class="btn" id="bOpen"><svg viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v10H4z"/></svg><span class="lbl">Open</span></button>
+ <button class="btn primary" id="bExport" data-menu><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="lbl">Export</span></button>
+</header>
+<div class="main">
+ <aside class="pal" id="pal" aria-label="Shapes"></aside>
+ <div id="stage">
+  <svg id="cv" xmlns="http://www.w3.org/2000/svg" aria-label="Diagram canvas">
+   <defs id="defs"><pattern id="gp" width="20" height="20" patternUnits="userSpaceOnUse"><circle class="gd" cx="1" cy="1" r="1"/></pattern></defs>
+   <rect id="gridr" width="100%" height="100%" fill="url(#gp)"/>
+   <g id="vp"><g id="world"></g><g id="ov"></g><g id="ports"></g></g>
+  </svg>
+  <div class="status" id="status"></div>
+ </div>
+ <aside class="props" id="props" aria-label="Properties"></aside>
+</div>
+<nav class="tabs" id="tabs" aria-label="Diagrams"></nav>
+<div class="menu" id="menu" hidden></div>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="box"><div class="bh"><h2 id="mt"></h2><button class="btn icon" id="mx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="mb"></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Math.random().toString(36).slice(2,9);
+const lines=s=>String(s||'').split('\n').filter(l=>l.trim()!=='');
+const KEY='umlboard.v1';
+
+/* ---------- shape and relationship definitions ---------- */
+const DEF={
+ class:{w:190,name:'ClassName',attrs:'- id: int\n- name: String',methods:'+ getName(): String'},
+ abstract:{w:190,name:'AbstractClass',attrs:'# id: int',methods:'+ describe(): String'},
+ interface:{w:190,name:'Interface',stereo:'interface',methods:'+ operation(): void'},
+ enum:{w:150,name:'Status',stereo:'enumeration',attrs:'ACTIVE\nINACTIVE'},
+ object:{w:170,h:70,name:'item : Book',attrs:'title = "Dune"'},
+ package:{w:280,h:200,name:'package'},
+ actor:{w:64,h:96,name:'Actor'},
+ usecase:{w:160,h:64,name:'Use case'},
+ boundary:{w:340,h:320,name:'System'},
+ initial:{w:28,h:28,name:''},
+ final:{w:32,h:32,name:''},
+ action:{w:150,h:52,name:'Action'},
+ state:{w:160,h:66,name:'State'},
+ decision:{w:44,h:44,name:''},
+ bar:{w:140,h:8,name:''},
+ lifeline:{w:120,h:360,name:':Object'},
+ activation:{w:14,h:90,name:''},
+ note:{w:170,h:70,name:'A note',fill:'#fff8c5'},
+ text:{w:120,h:28,name:'Label'},
+ component:{w:190,h:70,name:'Component'},
+ provided:{w:16,h:16,name:'IInterface'},
+ required:{w:24,h:24,name:'',dir:'right'},
+ artifact:{w:180,h:60,name:'app.jar',stereo:'artifact'},
+ node:{w:280,h:180,name:'Server',stereo:'device'},
+ structured:{w:440,h:260,name:'StructuredClass'},
+ part:{w:180,h:54,name:'part : Type'},
+ port:{w:14,h:14,name:'port'},
+ swimlane:{w:220,h:440,name:'Lane'},
+};
+const TN={class:'Class',abstract:'Abstract class',interface:'Interface',enum:'Enumeration',object:'Object',package:'Package',actor:'Actor',usecase:'Use case',boundary:'System boundary',initial:'Initial node',final:'Final node',action:'Action',state:'State',decision:'Decision',bar:'Fork / join',lifeline:'Lifeline',activation:'Activation',note:'Note',text:'Text',component:'Component',provided:'Provided interface',required:'Required interface',artifact:'Artifact',node:'Node',structured:'Structured class',part:'Part',port:'Port',swimlane:'Swimlane'};
+const CLS=new Set(['class','abstract','interface','enum']);
+const CONT=new Set(['package','boundary','node','structured','swimlane']);
+const STEREO=new Set(['package','component','artifact','node','structured']);
+const NONAME=new Set(['initial','final','bar','activation']);
+const NOFILL=new Set(['initial','final','bar','text','actor','provided','required']);
+const ATTRS={class:['Attributes','One per line. Start with + public, - private, # protected or ~ package.'],abstract:['Attributes','One per line, e.g. # id: int'],interface:['Attributes','Usually left empty for an interface.'],enum:['Literals','One value per line.'],object:['Attribute values','One per line, e.g. title = "Dune"'],state:['Internal activities','e.g. entry / start timer, do / poll, exit / stop']};
+const E={
+ association:{label:'Association'},
+ directed:{label:'Directed association',end:'open'},
+ inheritance:{label:'Inheritance',end:'tri'},
+ realization:{label:'Realisation',dash:1,end:'tri'},
+ dependency:{label:'Dependency',dash:1,end:'open'},
+ aggregation:{label:'Aggregation',start:'dia'},
+ composition:{label:'Composition',start:'diaF'},
+ include:{label:'Include',dash:1,end:'open',text:'«include»'},
+ extend:{label:'Extend',dash:1,end:'open',text:'«extend»'},
+ flow:{label:'Flow / transition',end:'fill'},
+ sync:{label:'Synchronous message',end:'fill',msg:1},
+ async:{label:'Asynchronous message',end:'open',msg:1},
+ reply:{label:'Reply message',dash:1,end:'open',msg:1},
+ anchor:{label:'Note link',dash:2},
+ comm:{label:'Communication link',comm:1},
+};
+const RELGROUPS=[['Structure',['association','directed','inheritance','realization','dependency','aggregation','composition']],['Use case',['include','extend']],['Behaviour',['flow','sync','async','reply','comm','anchor']]];
+const PAL=[
+ ['Class and object',['class','abstract','interface','enum','object','package']],
+ ['Use case',['actor','usecase','boundary']],
+ ['Activity and state',['initial','final','action','state','decision','bar','swimlane']],
+ ['Sequence',['lifeline','activation']],
+ ['Component and deployment',['component','provided','required','artifact','node']],
+ ['Composite structure',['structured','part','port']],
+ ['General',['note','text']],
+];
+const SHORT={abstract:'Abstract',boundary:'System',initial:'Start',final:'End',bar:'Fork/join',decision:'Decision',usecase:'Use case',activation:'Activation',provided:'Provided',required:'Required',structured:'Structured',swimlane:'Swimlane',interface:'Interface',enum:'Enum'};
+const IC={
+ class:'<rect x="5" y="3" width="22" height="18" rx="1"/><path d="M5 9H27M5 15H27"/>',
+ abstract:'<rect x="5" y="3" width="22" height="18" rx="1"/><path d="M5 9H27M5 15H27M14 7.5l2-3"/>',
+ interface:'<circle cx="16" cy="7" r="4.5"/><path d="M16 11.5V21"/>',
+ enum:'<rect x="5" y="3" width="22" height="18" rx="1"/><path d="M5 9H27M9 13H19M9 17H16"/>',
+ object:'<rect x="5" y="5" width="22" height="14" rx="1"/><path d="M10 12H22"/>',
+ package:'<path d="M4 6H13V9H28V21H4ZM4 9H13"/>',
+ actor:'<circle cx="16" cy="5" r="3"/><path d="M16 8V15M10 11H22M16 15L11 22M16 15L21 22"/>',
+ usecase:'<ellipse cx="16" cy="12" rx="12" ry="7"/>',
+ boundary:'<rect x="3" y="2" width="26" height="20" rx="1"/><path d="M11 6H21"/>',
+ initial:'<circle cx="16" cy="12" r="6" fill="currentColor"/>',
+ final:'<circle cx="16" cy="12" r="7"/><circle cx="16" cy="12" r="4" fill="currentColor"/>',
+ action:'<rect x="4" y="6" width="24" height="12" rx="6"/>',
+ state:'<rect x="4" y="4" width="24" height="16" rx="4"/><path d="M4 10H28"/>',
+ decision:'<path d="M16 3L26 12L16 21L6 12Z"/>',
+ bar:'<rect x="5" y="10" width="22" height="4" fill="currentColor"/>',
+ lifeline:'<rect x="8" y="2" width="16" height="7"/><path d="M16 9V23" stroke-dasharray="2 2"/>',
+ activation:'<path d="M16 2V23" stroke-dasharray="2 2"/><rect x="13" y="7" width="6" height="12" fill="var(--panel)"/>',
+ note:'<path d="M6 3H21L26 8V21H6ZM21 3V8H26"/>',
+ text:'<path d="M9 6H23M16 6V19"/>',
+ component:'<rect x="3" y="4" width="26" height="16" rx="1"/><rect x="19" y="7" width="6" height="7"/><path d="M17.5 8.5h3M17.5 12h3"/>',
+ provided:'<circle cx="22" cy="12" r="5"/><path d="M3 12H17"/>',
+ required:'<path d="M26 6.5A5.5 5.5 0 0 0 26 17.5"/><path d="M3 12H20.5"/>',
+ artifact:'<rect x="5" y="3" width="22" height="18" rx="1"/><path d="M18 7h4l2 2v5h-6z"/>',
+ node:'<path d="M4 9h19v12H4zM4 9l4-4h19l-4 4M23 21l4-4V5"/>',
+ structured:'<rect x="3" y="2" width="26" height="20" rx="1"/><path d="M3 8H29"/><rect x="8" y="12" width="16" height="6"/>',
+ part:'<rect x="5" y="7" width="22" height="10"/>',
+ port:'<rect x="4" y="4" width="22" height="16"/><rect x="1" y="9" width="6" height="6" fill="var(--panel)"/>',
+ swimlane:'<rect x="3" y="3" width="26" height="18"/><path d="M16 3V21M3 8H29"/>',
+};
+const FILLS=['','#fff8c5','#ddf4ff','#dafbe1','#ffebe9','#fbefff','#fff1e5'];
+const LIGHT={nbg:'#ffffff',nst:'#1f2328',ntx:'#1f2328',canvas:'#ffffff',acc:'#0969da'};
+const SVGCSS=`.nb{fill:var(--nbg);stroke:var(--nst);stroke-width:1.4}
+.ln{fill:none;stroke:var(--nst);stroke-width:1.4}.dl{stroke-dasharray:6 5}.fl{fill:var(--nst)}
+.nt{fill:var(--ntx);font-family:'DM Sans',Arial,sans-serif;font-size:14px}
+.b{font-weight:600}.i{font-style:italic}.sm{font-size:12px}.u{text-decoration:underline}
+.nm{fill:var(--ntx);font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px}
+.tinted .nt,.tinted .nm{fill:#1f2328}.tinted .nb,.tinted .ln{stroke:#1f2328}
+.hb{fill:transparent;stroke:none}
+.edge .el{fill:none;stroke:var(--nst);stroke-width:1.4}.edge.dash .el{stroke-dasharray:7 5}.edge.dot .el{stroke-dasharray:2 4}
+.et{fill:var(--ntx);font-family:'DM Sans',Arial,sans-serif;font-size:12.5px;paint-order:stroke;stroke:var(--canvas);stroke-width:4px;stroke-linejoin:round}
+.mk-line{fill:none;stroke:var(--nst);stroke-width:1.4}.mk-hollow{fill:var(--nbg);stroke:var(--nst);stroke-width:1.4}.mk-fill{fill:var(--nst);stroke:var(--nst);stroke-width:1}`;
+const MK=(id,vb,rx,ry,w,h,cls,d)=>`<marker id="m-${id}" viewBox="0 0 ${vb}" refX="${rx}" refY="${ry}" markerWidth="${w}" markerHeight="${h}" markerUnits="userSpaceOnUse" orient="auto"><path class="${cls}" d="${d}"/></marker>`;
+const DEFS=MK('open','14 14',13,7,14,14,'mk-line','M1 1L13 7L1 13')+MK('tri','16 16',15,8,16,16,'mk-hollow','M1 1L15 8L1 15Z')+MK('fill','14 14',13,7,14,14,'mk-fill','M1 1.5L13 7L1 12.5Z')+MK('dia','22 12',1,6,22,12,'mk-hollow','M1 6L11 1L21 6L11 11Z')+MK('diaF','22 12',1,6,22,12,'mk-fill','M1 6L11 1L21 6L11 11Z')+MK('sm','9 9',8,4.5,9,9,'mk-fill','M1 1L8 4.5L1 8Z');
+
+/* ---------- state ---------- */
+let doc, v={x:40,y:40,k:1}, sel=new Set(), curRel='association', drag=null, clip=null, spaceKey=false, hoverId=null, hist=[], hi=-1, RD=null, stagger=0;
+const D=()=>doc.diagrams[doc.cur];
+const nodeById=id=>D().nodes.find(n=>n.id===id);
+const edgeById=id=>D().edges.find(e=>e.id===id);
+const cv=$('#cv'), world=$('#world'), ov=$('#ov'), portsG=$('#ports');
+const st=document.createElement('style'); st.textContent=SVGCSS; document.head.appendChild(st);
+$('#defs').insertAdjacentHTML('beforeend',DEFS);
+
+/* ---------- text measuring ---------- */
+const mc=document.createElement('canvas').getContext('2d');
+const F={n:"14px 'DM Sans', sans-serif",b:"600 14px 'DM Sans', sans-serif",m:"12.5px 'JetBrains Mono', monospace",s:"12px 'DM Sans', sans-serif"};
+const tw=(s,f)=>{mc.font=f;return mc.measureText(s).width};
+function wrap(str,width,f){const out=[];String(str||'').split('\n').forEach(p=>{const w=p.split(/\s+/).filter(Boolean);if(!w.length){out.push('');return}let c=w[0];for(let i=1;i<w.length;i++){const t=c+' '+w[i];if(tw(t,f)<=width)c=t;else{out.push(c);c=w[i]}}out.push(c)});return out}
+const txt=(x,y,arr,cls,anchor='middle',lh=17)=>`<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">`+arr.map((l,i)=>`<tspan x="${x}" dy="${i?lh:0}">${esc(l)}</tspan>`).join('')+'</text>';
+
+/* ---------- model helpers ---------- */
+function newNode(type,x,y,p={}){const d=DEF[type];return {id:rid(),type,x,y,w:d.w,h:d.h||60,name:d.name,stereo:d.stereo||'',attrs:d.attrs||'',methods:d.methods||'',fill:d.fill||'',dir:d.dir||'',...p}}
+function newEdge(t,a,b,p={}){return {id:rid(),type:t,from:a,to:b,label:E[t].text||'',rev:'',m1:'',m2:'',route:'straight',dy:0,...p}}
+function cs(n){const a=lines(n.attrs),m=lines(n.methods),s=(n.stereo||'').trim();const hdr=12+(s?15:0)+18;const ah=a.length?a.length*17+10:12;const showM=n.type!=='enum'||m.length;const mh=showM?(m.length?m.length*17+10:12):0;return {a,m,s,hdr,ah,mh,h:hdr+ah+mh}}
+function fit(n){
+ if(CLS.has(n.type))n.h=cs(n).h;
+ else if(n.type==='object'){const a=lines(n.attrs);n.h=a.length?32+a.length*17+10:34}
+ else if(n.type==='state'){const a=lines(n.attrs);if(a.length)n.h=Math.max(n.h,32+a.length*17+12)}
+ else if(n.type==='note')n.h=Math.max(n.h,wrap(n.name,n.w-22,F.n).length*18+20);
+ else if(n.type==='action')n.h=Math.max(n.h,wrap(n.name,n.w-24,F.n).length*17+22);
+ else if(n.type==='text')n.h=Math.max(1,n.name.split('\n').length)*18+10;
+ else if(n.type==='initial'||n.type==='final'||n.type==='provided'||n.type==='required')n.h=n.w;
+}
+function autoW(n){
+ let need=0;
+ if(CLS.has(n.type)||n.type==='object')need=Math.max(tw(n.name,F.b)+26,n.stereo?tw('«'+n.stereo+'»',F.s)+24:0,...lines(n.attrs).concat(lines(n.methods)).map(l=>tw(l,F.m)+20));
+ else if(n.type==='state')need=Math.max(tw(n.name,F.b)+28,...lines(n.attrs).map(l=>tw(l,F.m)+24));
+ else if(n.type==='lifeline')need=tw(n.name,F.n)+26;
+ else if(n.type==='package')need=tw(n.name,F.b)+40;
+ else if(n.type==='component'||n.type==='artifact')need=Math.max(tw(n.name,F.b)+64,n.stereo?tw('«'+n.stereo+'»',F.s)+64:0);
+ else if(n.type==='part'||n.type==='structured'||n.type==='swimlane')need=tw(n.name,F.n)+28;
+ else if(n.type==='node')need=Math.max(tw(n.name,F.b)+40,n.stereo?tw('«'+n.stereo+'»',F.s)+40:0);
+ else if(n.type==='text'){n.w=Math.ceil(Math.max(30,...n.name.split('\n').map(l=>tw(l,F.n)+8)));return}
+ if(need>n.w)n.w=Math.ceil(need/10)*10;
+}
+
+/* ---------- drawing ---------- */
+function nodeSVG(n,ex){
+ const {w,h}=n, B=`class="nb"${n.fill?` style="fill:${n.fill}"`:''}`;let s='';
+ switch(n.type){
+ case 'class':case 'abstract':case 'interface':case 'enum':{const c=cs(n);s+=`<rect ${B} width="${w}" height="${h}"/>`;let y=12;
+  if(c.s){s+=txt(w/2,y+10,['«'+c.s+'»'],'nt sm');y+=15}
+  s+=txt(w/2,y+14,[n.name],'nt b'+(n.type==='abstract'?' i':''));
+  s+=`<line class="ln" x1="0" x2="${w}" y1="${c.hdr}" y2="${c.hdr}"/>`+txt(9,c.hdr+17,c.a,'nm','start');
+  if(c.mh){const y2=c.hdr+c.ah;s+=`<line class="ln" x1="0" x2="${w}" y1="${y2}" y2="${y2}"/>`+txt(9,y2+17,c.m,'nm','start')}break}
+ case 'object':{const a=lines(n.attrs);s+=`<rect ${B} width="${w}" height="${h}"/>`+txt(w/2,22,[n.name],'nt b u');if(a.length)s+=`<line class="ln" x1="0" x2="${w}" y1="32" y2="32"/>`+txt(9,49,a,'nm','start');break}
+ case 'package':{const tb=Math.min(Math.max(tw(n.name,F.b)+22,60),w-10);s+=`<path ${B} d="M0 0H${tb}V22H0Z"/><rect ${B} y="22" width="${w}" height="${Math.max(10,h-22)}"/>`+txt(9,16,[n.name],'nt b','start');break}
+ case 'note':s+=`<path ${B} d="M0 0H${w-14}L${w} 14V${h}H0Z"/><path class="ln" d="M${w-14} 0V14H${w}"/>`+txt(11,23,wrap(n.name,w-22,F.n),'nt','start',18);break;
+ case 'actor':{const c=w/2;s+=`<rect class="hb" width="${w}" height="${h}"/><circle class="nb" cx="${c}" cy="12" r="10"/><path class="ln" d="M${c} 22V52M${c-19} 32H${c+19}M${c} 52L${c-16} 74M${c} 52L${c+16} 74"/>`+txt(c,h-4,[n.name],'nt');break}
+ case 'usecase':{const L=wrap(n.name,w*.74,F.n);s+=`<ellipse ${B} cx="${w/2}" cy="${h/2}" rx="${w/2}" ry="${h/2}"/>`+txt(w/2,h/2-(L.length-1)*8.5+5,L,'nt');break}
+ case 'boundary':s+=`<rect ${B} width="${w}" height="${h}"/>`+txt(w/2,24,[n.name],'nt b');break;
+ case 'initial':s+=`<circle class="fl" cx="${w/2}" cy="${h/2}" r="${w/2}"/>`;break;
+ case 'final':s+=`<circle class="nb" cx="${w/2}" cy="${h/2}" r="${w/2}"/><circle class="fl" cx="${w/2}" cy="${h/2}" r="${Math.max(3,w/2-6)}"/>`;break;
+ case 'action':{const L=wrap(n.name,w-24,F.n);s+=`<rect ${B} width="${w}" height="${h}" rx="${Math.min(16,h/2)}"/>`+txt(w/2,h/2-(L.length-1)*8.5+5,L,'nt');break}
+ case 'state':{const a=lines(n.attrs);s+=`<rect ${B} width="${w}" height="${h}" rx="12"/>`;
+  if(a.length)s+=txt(w/2,21,[n.name],'nt b')+`<line class="ln" x1="0" x2="${w}" y1="32" y2="32"/>`+txt(11,49,a,'nm','start');
+  else{const L=wrap(n.name,w-24,F.b);s+=txt(w/2,h/2-(L.length-1)*8.5+5,L,'nt b')}break}
+ case 'decision':s+=`<path ${B} d="M${w/2} 0L${w} ${h/2}L${w/2} ${h}L0 ${h/2}Z"/>`+(n.name?txt(-8,h/2-8,[n.name],'nt sm','end'):'');break;
+ case 'bar':s+=`<rect class="fl" width="${w}" height="${h}" rx="2"/>`;break;
+ case 'lifeline':s+=`<rect class="hb" x="${w/2-9}" y="36" width="18" height="${Math.max(0,h-36)}"/><line class="ln dl" x1="${w/2}" x2="${w/2}" y1="36" y2="${h}"/><rect ${B} width="${w}" height="36"/>`+txt(w/2,23,[n.name],'nt');break;
+ case 'activation':s+=`<rect ${B} width="${w}" height="${h}"/>`;break;
+ case 'text':s+=`<rect class="hb" width="${w}" height="${h}"/>`+txt(2,19,n.name.split('\n'),'nt','start',18);break;
+ case 'component':{s+=`<rect ${B} width="${w}" height="${h}"/><rect class="nb" x="${w-22}" y="8" width="14" height="17"/><rect class="nb" x="${w-26}" y="11" width="8" height="4"/><rect class="nb" x="${w-26}" y="18" width="8" height="4"/>`;
+  const sy=n.stereo?h/2-3:h/2+5;if(n.stereo)s+=txt(w/2,sy-12,['«'+n.stereo+'»'],'nt sm');s+=txt(w/2,sy+(n.stereo?6:0),[n.name],'nt b');break}
+ case 'artifact':{s+=`<rect ${B} width="${w}" height="${h}"/><path class="nb" d="M${w-22} 7h8l5 5v13h-13z"/><path class="ln" d="M${w-14} 7v5h5"/>`;
+  const sy=n.stereo?h/2-3:h/2+5;if(n.stereo)s+=txt(w/2,sy-12,['«'+n.stereo+'»'],'nt sm');s+=txt(w/2,sy+(n.stereo?6:0),[n.name],'nt');break}
+ case 'provided':s+=`<circle class="nb" cx="${w/2}" cy="${h/2}" r="${w/2}"/>`+(n.name?txt(w/2,h+15,[n.name],'nt sm'):'');break;
+ case 'required':{const r=w/2,A={right:`M${r} 0A${r} ${r} 0 0 0 ${r} ${w}`,left:`M${r} 0A${r} ${r} 0 0 1 ${r} ${w}`,up:`M0 ${r}A${r} ${r} 0 0 0 ${w} ${r}`,down:`M0 ${r}A${r} ${r} 0 0 1 ${w} ${r}`};
+  s+=`<rect class="hb" width="${w}" height="${h}"/><path class="ln" d="${A[n.dir]||A.right}"/>`+(n.name?txt(w/2,h+15,[n.name],'nt sm'):'');break}
+ case 'node':{const k=12;s+=`<path ${B} d="M0 ${k}L${k} 0H${w}L${w-k} ${k}Z"/><path ${B} d="M${w-k} ${k}L${w} 0V${h-k}L${w-k} ${h}Z"/><rect ${B} y="${k}" width="${w-k}" height="${h-k}"/>`;
+  let y=k+20;if(n.stereo){s+=txt((w-k)/2,y-2,['«'+n.stereo+'»'],'nt sm');y+=15}s+=txt((w-k)/2,y,[n.name],'nt b');break}
+ case 'structured':s+=`<rect ${B} width="${w}" height="${h}"/><line class="ln" x1="0" x2="${w}" y1="32" y2="32"/>`+(n.stereo?txt(w/2,13,['«'+n.stereo+'»'],'nt sm')+txt(w/2,27,[n.name],'nt b'):txt(w/2,21,[n.name],'nt b'));break;
+ case 'part':{const L=wrap(n.name,w-16,F.n);s+=`<rect ${B} width="${w}" height="${h}"/>`+txt(w/2,h/2-(L.length-1)*8.5+5,L,'nt');break}
+ case 'port':{s+=`<rect ${B} width="${w}" height="${h}"/>`;if(n.name){const cx=n.x+w/2,c=RD.nodes.find(o=>CONT.has(o.type)&&o!==n&&cx>=o.x-4&&cx<=o.x+o.w+4&&n.y>=o.y-4&&n.y<=o.y+o.h+4);
+  s+=c&&Math.abs(c.x-cx)<5?txt(-5,-3,[n.name],'et','end'):c&&Math.abs(c.x+c.w-cx)<5?txt(w+5,-3,[n.name],'et','start'):txt(w/2,-6,[n.name],'et')}break}
+ case 'swimlane':s+=`<rect ${B} width="${w}" height="${h}"/><line class="ln" x1="0" x2="${w}" y1="34" y2="34"/>`+txt(w/2,22,[n.name],'nt b');break;
+ }
+ return `<g class="node${n.fill?' tinted':''}" data-id="${esc(n.id)}" transform="translate(${n.x} ${n.y})">${s}</g>`;
+}
+function rectClip(n,px,py,tx,ty){const dx=tx-px,dy=ty-py;let t=Infinity;if(dx>0)t=Math.min(t,(n.x+n.w-px)/dx);if(dx<0)t=Math.min(t,(n.x-px)/dx);if(dy>0)t=Math.min(t,(n.y+n.h-py)/dy);if(dy<0)t=Math.min(t,(n.y-py)/dy);if(!isFinite(t))t=0;return [px+dx*t,py+dy*t]}
+function clipN(n,px,py,tx,ty){
+ const cx=n.x+n.w/2,cy=n.y+n.h/2,dx=tx-px,dy=ty-py;if(!dx&&!dy)return [px,py];
+ if(Math.abs(px-cx)<.01&&Math.abs(py-cy)<.01){
+  if(n.type==='usecase'||n.type==='initial'||n.type==='final'||n.type==='provided'){const a=n.w/2,b=n.h/2,t=1/Math.sqrt(dx*dx/(a*a)+dy*dy/(b*b));return [cx+dx*t,cy+dy*t]}
+  if(n.type==='decision'){const t=1/(Math.abs(dx)/(n.w/2)+Math.abs(dy)/(n.h/2));return [cx+dx*t,cy+dy*t]}
+ }
+ return rectClip(n,px,py,tx,ty);
+}
+function actX(l,y,dir){const cx=l.x+l.w/2;const a=RD.nodes.find(n=>n.type==='activation'&&Math.abs(n.x+n.w/2-cx)<n.w+4&&y>=n.y-1&&y<=n.y+n.h+1);return a?(dir>0?a.x+a.w:a.x):cx}
+const isMsg=(e,d=D())=>{if(!E[e.type].msg)return false;const a=d.nodes.find(n=>n.id===e.from),b=d.nodes.find(n=>n.id===e.to);return a&&b&&a.type==='lifeline'&&b.type==='lifeline'};
+function geom(e,a,b,d){
+ const t=E[e.type]||E.association;
+ if(t.msg&&a.type==='lifeline'&&b.type==='lifeline'){
+  const y=a.y+e.dy,ca=a.x+a.w/2,cb=b.x+b.w/2;
+  if(a===b){const x=actX(a,y,1);return {pts:[[x,y],[x+44,y],[x+44,y+26],[actX(a,y+26,1),y+26]],lab:[x+52,y+17,'start']}}
+  const dir=cb>ca?1:-1,x1=actX(a,y,dir),x2=actX(b,y,-dir);return {pts:[[x1,y],[x2,y]],lab:[(x1+x2)/2,y-7,'middle']};
+ }
+ const ca=[a.x+a.w/2,a.y+a.h/2],cb=[b.x+b.w/2,b.y+b.h/2];let pts;
+ if(a===b){const x=a.x+a.w,y=a.y;return {pts:[[x-24,y],[x-24,y-30],[x+30,y-30],[x+30,y+24],[x,y+24]],lab:[x+3,y-37,'middle']}}
+ if(e.route==='ortho'){const dx=cb[0]-ca[0],dy=cb[1]-ca[1];
+  if(Math.abs(dx)>=Math.abs(dy)){const sx=dx>0?a.x+a.w:a.x,ex=dx>0?b.x:b.x+b.w,mx=(sx+ex)/2;pts=[[sx,ca[1]],[mx,ca[1]],[mx,cb[1]],[ex,cb[1]]]}
+  else{const sy=dy>0?a.y+a.h:a.y,ey=dy>0?b.y:b.y+b.h,my=(sy+ey)/2;pts=[[ca[0],sy],[ca[0],my],[cb[0],my],[cb[0],ey]]}
+ }else{
+  const sib=d.edges.filter(x=>x.route!=='ortho'&&((x.from===e.from&&x.to===e.to)||(x.from===e.to&&x.to===e.from)));
+  const off=sib.length>1?(sib.indexOf(e)-(sib.length-1)/2)*24:0;let pa=ca,pb=cb;
+  if(off){const [p,q]=e.from<e.to?[ca,cb]:[cb,ca];const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,nx=-(q[1]-p[1])/L*off,ny=(q[0]-p[0])/L*off;pa=[ca[0]+nx,ca[1]+ny];pb=[cb[0]+nx,cb[1]+ny]}
+  pts=[clipN(a,pa[0],pa[1],pb[0],pb[1]),clipN(b,pb[0],pb[1],pa[0],pa[1])];
+ }
+ const k=Math.floor((pts.length-1)/2),p=pts[k],q=pts[k+1],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;
+ return {pts,lab:Math.abs(q[0]-p[0])>=Math.abs(q[1]-p[1])?[mx,my-8,'middle']:[mx+8,my+4,'start']};
+}
+function endLab(p0,p1,s){const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])||1,ux=(p1[0]-p0[0])/L,uy=(p1[1]-p0[1])/L;return `<text class="et" x="${(p0[0]+ux*18+uy*12).toFixed(1)}" y="${(p0[1]+uy*18-ux*12+4).toFixed(1)}" text-anchor="middle">${esc(s)}</text>`}
+function edgeSVG(e,by,d,ex){
+ const a=by[e.from],b=by[e.to];if(!a||!b)return '';
+ const g=geom(e,a,b,d),t=E[e.type]||E.association;
+ const path='M'+g.pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');
+ let s=`<g class="edge${t.dash===1?' dash':t.dash===2?' dot':''}${!ex&&sel.has(e.id)?' on':''}" data-id="${esc(e.id)}">`;
+ if(!ex)s+=`<path class="hit" d="${path}"/>`;
+ s+=`<path class="el" d="${path}"${t.end?` marker-end="url(#m-${t.end})"`:''}${t.start?` marker-start="url(#m-${t.start})"`:''}/>`;
+ if(t.comm&&a!==b){
+  const k=Math.floor((g.pts.length-1)/2),p=g.pts[k],q=g.pts[k+1],L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,ux=(q[0]-p[0])/L,uy=(q[1]-p[1])/L,nx=uy,ny=-ux,mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;
+  const one=(text,sgn)=>{if(!text)return '';const ox=nx*sgn,oy=ny*sgn,d=sgn;const x1=mx-ux*13*d+ox*10,y1=my-uy*13*d+oy*10,x2=mx+ux*13*d+ox*10,y2=my+uy*13*d+oy*10;
+   const side=Math.abs(ox)>.5,anc=side?(ox>0?'start':'end'):'middle',tx=mx+ox*(side?24:24),ty=my+oy*24+(side?4:(oy>0?8:0));
+   return `<path class="ln" d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" marker-end="url(#m-sm)"/><text class="et" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}">${esc(text)}</text>`};
+  s+=one(e.label,1)+one(e.rev,-1);
+ }else if(e.label)s+=`<text class="et" x="${g.lab[0].toFixed(1)}" y="${g.lab[1].toFixed(1)}" text-anchor="${g.lab[2]}">${esc(e.label)}</text>`;
+ if(!t.msg&&!t.comm&&a!==b){const n=g.pts.length;if(e.m1)s+=endLab(g.pts[0],g.pts[1],e.m1);if(e.m2)s+=endLab(g.pts[n-1],g.pts[n-2],e.m2)}
+ return s+'</g>';
+}
+function drawDiagram(d,ex){
+ RD=d;d.nodes.forEach(fit);const by={};d.nodes.forEach(n=>by[n.id]=n);
+ return d.nodes.filter(n=>CONT.has(n.type)).map(n=>nodeSVG(n,ex)).join('')+d.nodes.filter(n=>!CONT.has(n.type)).map(n=>nodeSVG(n,ex)).join('')+d.edges.map(e=>edgeSVG(e,by,d,ex)).join('');
+}
+function overlay(){
+ let s='';D().nodes.forEach(n=>{if(sel.has(n.id))s+=`<rect class="sel-box" x="${n.x-4}" y="${n.y-4}" width="${n.w+8}" height="${n.h+8}" rx="3"/>`});
+ if(sel.size===1){const n=nodeById([...sel][0]);if(n)s+=`<rect class="rh" data-id="${esc(n.id)}" x="${n.x+n.w-2}" y="${n.y+n.h-2}" width="10" height="10" rx="2"/>`}
+ if(drag&&drag.k==='link')s+=`<line class="tmp" x1="${drag.px}" y1="${drag.py}" x2="${drag.x}" y2="${drag.y}"/>`;
+ if(drag&&drag.k==='box'){const x=Math.min(drag.x0,drag.x1),y=Math.min(drag.y0,drag.y1);s+=`<rect class="marq" x="${x}" y="${y}" width="${Math.abs(drag.x1-drag.x0)}" height="${Math.abs(drag.y1-drag.y0)}"/>`}
+ return s;
+}
+function drawPorts(){
+ const n=hoverId&&!drag?nodeById(hoverId):null;
+ portsG.innerHTML=n?[[n.w/2,0],[n.w,n.h/2],[n.w/2,n.h],[0,n.h/2]].map(([x,y])=>`<circle class="port" data-id="${esc(n.id)}" cx="${n.x+x}" cy="${n.y+y}" r="${(5.5/Math.max(v.k,.5)).toFixed(1)}"><title>Drag to connect</title></circle>`).join(''):'';
+}
+function render(){world.innerHTML=drawDiagram(D(),false);ov.innerHTML=overlay();drawPorts();status()}
+let rq=0;const req=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;render()})};
+function applyView(){const t=`translate(${v.x} ${v.y}) scale(${v.k})`;$('#vp').setAttribute('transform',t);$('#gp').setAttribute('patternTransform',t);$('#zl').textContent=Math.round(v.k*100)+'%'}
+function status(){$('#status').textContent=`Connector: ${E[curRel].label}  ·  Drag empty space to pan, Shift+drag to select, Ctrl/⌘+scroll to zoom`}
+
+/* ---------- history + storage ---------- */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(doc))}catch(e){}}
+function commit(){hist=hist.slice(0,hi+1);hist.push(JSON.stringify(doc));if(hist.length>150)hist.shift();hi=hist.length-1;save()}
+function restore(){doc=JSON.parse(hist[hi]);sel.clear();if(doc.cur>=doc.diagrams.length)doc.cur=0;tabs();render();panel();save()}
+const undo=()=>{if(hi>0){hi--;restore()}}, redo=()=>{if(hi<hist.length-1){hi++;restore()}};
+
+/* ---------- view ---------- */
+function toWorld(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left-v.x)/v.k,y:(e.clientY-r.top-v.y)/v.k}}
+function zoomAt(sx,sy,f){const k=Math.min(4,Math.max(.15,v.k*f));const wx=(sx-v.x)/v.k,wy=(sy-v.y)/v.k;v.x=sx-wx*k;v.y=sy-wy*k;v.k=k;applyView();drawPorts()}
+function zoomC(f){const r=cv.getBoundingClientRect();zoomAt(r.width/2,r.height/2,f)}
+function bounds(d){if(!d.nodes.length)return {x:0,y:0,w:400,h:300};let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;d.nodes.forEach(n=>{fit(n);x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+n.w);y1=Math.max(y1,n.y+n.h)});d.nodes.filter(n=>n.type==='decision'&&n.name).forEach(n=>x0=Math.min(x0,n.x-tw(n.name,F.s)-14));const p=44;return {x:Math.floor(x0-p),y:Math.floor(y0-p),w:Math.ceil(x1-x0+p*2),h:Math.ceil(y1-y0+p*2)}}
+function fitView(){const r=cv.getBoundingClientRect();if(!r.width)return;const d=D();if(!d.nodes.length){v={x:60,y:60,k:1};applyView();return}const b=bounds(d);v.k=Math.max(.2,Math.min(1.2,r.width/b.w,r.height/b.h));v.x=(r.width-b.w*v.k)/2-b.x*v.k;v.y=(r.height-b.h*v.k)/2-b.y*v.k;applyView();drawPorts()}
+function nodeAt(w,pad=0){const ns=D().nodes;let hit=null;for(let i=ns.length-1;i>=0;i--){const n=ns[i];if(w.x>=n.x-pad&&w.x<=n.x+n.w+pad&&w.y>=n.y-pad&&w.y<=n.y+n.h+pad){if(!CONT.has(n.type))return n;hit=hit||n}}return hit}
+const inside=(a,c)=>a!==c&&a.x>=c.x&&a.y>=c.y&&a.x+a.w<=c.x+c.w&&a.y+a.h<=c.y+c.h;
+const snapOn=()=>doc.opts.snap!==false, sn=x=>snapOn()?Math.round(x/10)*10:Math.round(x);
+
+/* ---------- editing actions ---------- */
+function addNode(type,x,y){const n=newNode(type,sn(x),sn(y));fit(n);D().nodes.push(n);sel=new Set([n.id]);commit();render();panel()}
+function addCentre(type){if(type==='swimlane'){const ls=D().nodes.filter(n=>n.type==='swimlane');if(ls.length){const r=ls.reduce((m,n)=>n.x+n.w>m.x+m.w?n:m);const n=newNode('swimlane',r.x+r.w,r.y,{h:r.h,name:'Lane '+(ls.length+1)});D().nodes.push(n);sel=new Set([n.id]);commit();render();panel();return}}const r=cv.getBoundingClientRect(),d=DEF[type];stagger=(stagger+1)%6;addNode(type,(r.width/2-v.x)/v.k-d.w/2+stagger*40,(r.height/2-v.y)/v.k-(d.h||80)/2+stagger*30)}
+function lifeOf(n){if(n.type!=='activation')return n;const cx=n.x+n.w/2;return D().nodes.find(l=>l.type==='lifeline'&&cx>=l.x&&cx<=l.x+l.w)||n}
+function link(aid,bid,wy){
+ let A=lifeOf(nodeById(aid)),B=lifeOf(nodeById(bid));let type=curRel;const ll=A.type==='lifeline'&&B.type==='lifeline';
+ if(ll&&!E[type].msg)type='sync';if(!ll&&E[type].msg)type='directed';if(A.type==='note'||B.type==='note')type='anchor';
+ const e=newEdge(type,A.id,B.id,{dy:ll?Math.max(50,sn(wy-A.y)):0});D().edges.push(e);sel=new Set([e.id]);commit();panel();
+}
+function del(){const d=D();if(!sel.size)return;d.nodes=d.nodes.filter(n=>!sel.has(n.id));const alive=new Set(d.nodes.map(n=>n.id));d.edges=d.edges.filter(e=>!sel.has(e.id)&&alive.has(e.from)&&alive.has(e.to));sel.clear();hoverId=null;commit();render();panel()}
+function copySel(){const d=D(),ns=d.nodes.filter(n=>sel.has(n.id)),ids=new Set(ns.map(n=>n.id));if(!ns.length)return false;clip=JSON.parse(JSON.stringify({nodes:ns,edges:d.edges.filter(e=>ids.has(e.from)&&ids.has(e.to))}));return true}
+function paste(){if(!clip)return;const d=D(),map={};sel=new Set();clip.nodes.forEach(n=>{n.x+=30;n.y+=30;const c={...n,id:rid()};map[n.id]=c.id;d.nodes.push(c);sel.add(c.id)});clip.edges.forEach(e=>d.edges.push({...e,id:rid(),from:map[e.from],to:map[e.to]}));commit();render();panel()}
+function order(front){const d=D(),s=d.nodes.filter(n=>sel.has(n.id)),r=d.nodes.filter(n=>!sel.has(n.id));d.nodes=front?[...r,...s]:[...s,...r];commit();render()}
+function align(h){const ns=D().nodes.filter(n=>sel.has(n.id));if(ns.length<2)return;const L=Math.min(...ns.map(n=>n.x)),R=Math.max(...ns.map(n=>n.x+n.w)),T=Math.min(...ns.map(n=>n.y)),Bt=Math.max(...ns.map(n=>n.y+n.h));
+ ns.forEach(n=>{if(h==='l')n.x=L;if(h==='r')n.x=R-n.w;if(h==='c')n.x=Math.round((L+R)/2-n.w/2);if(h==='t')n.y=T;if(h==='b')n.y=Bt-n.h;if(h==='m')n.y=Math.round((T+Bt)/2-n.h/2)});commit();render()}
+function nudge(dx,dy){const ns=D().nodes.filter(n=>sel.has(n.id));if(!ns.length)return;ns.forEach(n=>{n.x+=dx;n.y+=dy});commit();render()}
+
+/* ---------- canvas pointer handling ---------- */
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+ closeMenu();if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+ const w=toWorld(e),t=e.target;try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ if(e.button===1||e.button===2||spaceKey){drag={k:'pan',sx:e.clientX,sy:e.clientY,vx:v.x,vy:v.y,moved:true};cv.classList.add('panning');return}
+ const port=t.closest('.port');
+ if(port){drag={k:'link',from:port.dataset.id,px:+port.getAttribute('cx'),py:+port.getAttribute('cy'),x:w.x,y:w.y};drawPorts();return}
+ const rh=t.closest('.rh');
+ if(rh){const n=nodeById(rh.dataset.id);drag={k:'resize',n,w0:n.w,h0:n.h,s:w};return}
+ const eg=t.closest('.edge'),ng=t.closest('.node');
+ if(eg){const ed=edgeById(eg.dataset.id);sel=new Set([ed.id]);drag=isMsg(ed)?{k:'msg',e:ed,dy:ed.dy,s:w}:null}
+ else if(ng){const id=ng.dataset.id;if(e.shiftKey){sel.has(id)?sel.delete(id):sel.add(id)}else if(!sel.has(id))sel=new Set([id]);
+  const list=D().nodes.filter(n=>sel.has(n.id));for(let i=0;i<list.length;i++){const c=list[i];if(CONT.has(c.type))D().nodes.forEach(n=>{if(inside(n,c)&&!list.includes(n))list.push(n)})}
+  drag={k:'move',s:w,items:list.map(n=>({n,x:n.x,y:n.y}))}}
+ else if(e.shiftKey)drag={k:'box',x0:w.x,y0:w.y,x1:w.x,y1:w.y};
+ else{drag={k:'pan',sx:e.clientX,sy:e.clientY,vx:v.x,vy:v.y,clear:true};cv.classList.add('panning')}
+ render();panel();
+});
+cv.addEventListener('pointermove',e=>{
+ const w=toWorld(e);
+ if(!drag){const n=nodeAt(w,7);const id=n?n.id:null;if(id!==hoverId){hoverId=id;drawPorts()}return}
+ switch(drag.k){
+ case 'pan':{const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;v.x=drag.vx+dx;v.y=drag.vy+dy;applyView();break}
+ case 'move':{let dx=w.x-drag.s.x,dy=w.y-drag.s.y;if(!drag.moved&&Math.hypot(dx,dy)*v.k<3)return;drag.moved=true;const a=drag.items[0];if(!a)return;dx=sn(a.x+dx)-a.x;dy=sn(a.y+dy)-a.y;drag.items.forEach(i=>{i.n.x=i.x+dx;i.n.y=i.y+dy});req();break}
+ case 'resize':{const n=drag.n;n.w=Math.max(n.type==='activation'?8:20,sn(drag.w0+w.x-drag.s.x));n.h=Math.max(6,sn(drag.h0+w.y-drag.s.y));drag.moved=true;req();break}
+ case 'msg':drag.e.dy=Math.max(44,Math.round((drag.dy+w.y-drag.s.y)/5)*5);drag.moved=true;req();break;
+ case 'link':drag.x=w.x;drag.y=w.y;req();break;
+ case 'box':drag.x1=w.x;drag.y1=w.y;req();break;
+ }
+});
+function endDrag(e,cancel){
+ if(!drag)return;const d0=drag;drag=null;cv.classList.remove('panning');
+ if(!cancel){
+  if(d0.k==='pan'&&!d0.moved&&d0.clear){sel.clear();panel()}
+  if((d0.k==='move'||d0.k==='resize'||d0.k==='msg')&&d0.moved){commit();panel()}
+  if(d0.k==='link'){const w=toWorld(e),n=nodeAt(w,4);if(n)link(d0.from,n.id,w.y)}
+  if(d0.k==='box'){const x0=Math.min(d0.x0,d0.x1),x1=Math.max(d0.x0,d0.x1),y0=Math.min(d0.y0,d0.y1),y1=Math.max(d0.y0,d0.y1);D().nodes.forEach(n=>{if(n.x<x1&&n.x+n.w>x0&&n.y<y1&&n.y+n.h>y0)sel.add(n.id)});panel()}
+ }
+ render();
+}
+cv.addEventListener('pointerup',e=>endDrag(e,false));
+cv.addEventListener('pointercancel',e=>endDrag(e,true));
+cv.addEventListener('pointerleave',()=>{if(!drag&&hoverId){hoverId=null;drawPorts()}});
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||e.metaKey)zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*(e.deltaMode?0.05:0.008)));else{const m=e.deltaMode?20:1;v.x-=(e.shiftKey?e.deltaY:e.deltaX)*m;v.y-=(e.shiftKey?0:e.deltaY)*m;applyView()}},{passive:false});
+cv.addEventListener('dblclick',()=>{const f=$('#f-name')||$('#f-label');if(f){f.focus();f.select()}});
+cv.addEventListener('dragover',e=>e.preventDefault());
+cv.addEventListener('drop',e=>{e.preventDefault();const t=(e.dataTransfer.getData('text/plain')||'');if(!t.startsWith('uml:'))return;const type=t.slice(4);if(!DEF[type])return;const w=toWorld(e),d=DEF[type];addNode(type,w.x-d.w/2,w.y-(d.h||60)/2)});
+
+/* ---------- keyboard ---------- */
+addEventListener('keydown',e=>{
+ const typing=e.target.matches&&e.target.matches('input,textarea,select,[contenteditable=true]');
+ if(e.key==='Escape'){closeMenu();closeModal();if(!typing){sel.clear();render();panel()}return}
+ if(typing||$('#modal').classList.contains('open'))return;
+ const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+ if(e.code==='Space'){spaceKey=true;e.preventDefault();return}
+ if(mod&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+ if(mod&&k==='y'){e.preventDefault();redo();return}
+ if(mod&&k==='d'){e.preventDefault();if(copySel())paste();return}
+ if(mod&&k==='c'){copySel();return}
+ if(mod&&k==='v'){e.preventDefault();paste();return}
+ if(mod&&k==='a'){e.preventDefault();sel=new Set(D().nodes.map(n=>n.id));render();panel();return}
+ if(e.shiftKey&&e.code==='Digit1'){fitView();return}
+ if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del();return}
+ if(e.key==='Enter'||e.key==='F2'){const f=$('#f-name')||$('#f-label');if(f){e.preventDefault();f.focus();f.select()}return}
+ const st=e.shiftKey?10:1,ar={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
+ if(ar){e.preventDefault();nudge(...ar)}
+});
+addEventListener('keyup',e=>{if(e.code==='Space')spaceKey=false});
+
+/* ---------- properties panel ---------- */
+const fld=(l,h,hint)=>`<label>${l}</label>${h}${hint?`<p class="hint">${hint}</p>`:''}`;
+function panel(){
+ const P=$('#props'),ids=[...sel];let h='';
+ if(ids.length===1&&nodeById(ids[0])){const n=nodeById(ids[0]);
+  h=`<span class="pill">${TN[n.type]}</span>`;
+  if(CLS.has(n.type))h+=fld('Kind',`<select data-f="type">${[...CLS].map(t=>`<option value="${t}"${t===n.type?' selected':''}>${TN[t]}</option>`).join('')}</select>`);
+  if(!NONAME.has(n.type))h+=fld(n.type==='note'||n.type==='text'?'Text':'Name',`<textarea id="f-name" data-f="name" rows="2">${esc(n.name)}</textarea>`);
+  if(n.type==='required')h+=fld('Opens towards',`<select data-f="dir">${['right','left','up','down'].map(d=>`<option value="${d}"${(n.dir||'right')===d?' selected':''}>${d[0].toUpperCase()+d.slice(1)}</option>`).join('')}</select>`,'Place a provided interface (ball) inside the socket to show an assembly.');
+  if(CLS.has(n.type)||STEREO.has(n.type))h+=fld('Stereotype',`<input type="text" data-f="stereo" value="${esc(n.stereo)}" placeholder="e.g. entity, controller">`,'Shown above the name in «guillemets».');
+  if(ATTRS[n.type])h+=fld(ATTRS[n.type][0],`<textarea class="mono" data-f="attrs" rows="4">${esc(n.attrs)}</textarea>`,ATTRS[n.type][1]);
+  if(CLS.has(n.type))h+=fld('Operations',`<textarea class="mono" data-f="methods" rows="4">${esc(n.methods)}</textarea>`,'One per line, e.g. + getTotal(): double');
+  if(!NOFILL.has(n.type))h+=fld('Fill',`<div class="sw">${FILLS.map(c=>`<button data-fill="${c}" class="${(n.fill||'')===c?'on':''}" style="background:${c||'var(--nbg)'}" aria-label="${c?'Fill '+c:'No fill'}"></button>`).join('')}</div>`);
+  h+=`<div class="acts"><button class="btn" data-act="dup">Duplicate</button><button class="btn" data-act="front">To front</button><button class="btn" data-act="back">To back</button><button class="btn danger" data-act="del">Delete</button></div>`;
+  P.innerHTML=h;bind(n,true);return;
+ }
+ if(ids.length===1&&edgeById(ids[0])){const e=edgeById(ids[0]),m=isMsg(e),a=nodeById(e.from),b=nodeById(e.to);
+  h=`<span class="pill">Relationship</span><p class="hint" style="margin-top:8px">${esc(a.name||TN[a.type])} → ${esc(b.name||TN[b.type])}</p>`;
+  h+=fld('Type',`<select data-f="type">${RELGROUPS.map(([g,l])=>`<optgroup label="${g}">${l.map(t=>`<option value="${t}"${t===e.type?' selected':''}>${E[t].label}</option>`).join('')}</optgroup>`).join('')}</select>`);
+  const cm=E[e.type].comm;
+  if(cm)h+=fld('Messages →',`<input type="text" id="f-label" data-f="label" value="${esc(e.label)}" placeholder="e.g. 1: scanCard(id)">`,'Sent from the source to the target. Number them in order.')+fld('Messages ←',`<input type="text" data-f="rev" value="${esc(e.rev||'')}" placeholder="e.g. 4: loan">`,'Sent back from the target to the source.');
+  else h+=fld(m?'Message':'Label',`<input type="text" id="f-label" data-f="label" value="${esc(e.label)}" placeholder="${m?'e.g. getTotal()':'e.g. places, [valid]'}">`,m?'Drag the arrow up or down on the canvas to move it.':'');
+  if(cm)h+=fld('Routing',`<select data-f="route"><option value="straight"${e.route!=='ortho'?' selected':''}>Straight</option><option value="ortho"${e.route==='ortho'?' selected':''}>Right-angled</option></select>`);
+  if(!m&&!cm){h+=fld('Source end',`<input type="text" data-f="m1" value="${esc(e.m1)}" placeholder="e.g. 1">`)+fld('Target end',`<input type="text" data-f="m2" value="${esc(e.m2)}" placeholder="e.g. 0..*">`,'Multiplicity or role name, shown at each end.');
+   h+=fld('Routing',`<select data-f="route"><option value="straight"${e.route!=='ortho'?' selected':''}>Straight</option><option value="ortho"${e.route==='ortho'?' selected':''}>Right-angled</option></select>`)}
+  h+=`<div class="acts"><button class="btn" data-act="rev">Reverse direction</button><button class="btn danger" data-act="del">Delete</button></div>`;
+  P.innerHTML=h;bind(e,false);return;
+ }
+ if(ids.length>1){
+  h=`<h2>${ids.length} items selected</h2><p class="hint">Drag any of them to move the group.</p><label>Align</label><div class="al">${[['l','Left'],['c','Centre'],['r','Right'],['t','Top'],['m','Middle'],['b','Bottom']].map(([k,l])=>`<button class="btn" data-act="al-${k}">${l}</button>`).join('')}</div><div class="acts"><button class="btn" data-act="dup">Duplicate</button><button class="btn danger" data-act="del">Delete</button></div>`;
+  P.innerHTML=h;return;
+ }
+ const d=D();
+ h=`<h2>Diagram</h2>${fld('Name',`<input type="text" id="f-dname" value="${esc(d.name)}">`)}
+ <label class="chk"><input type="checkbox" id="o-snap"${doc.opts.snap!==false?' checked':''}> Snap to grid</label>
+ <label class="chk" style="margin-top:6px"><input type="checkbox" id="o-grid"${doc.opts.grid!==false?' checked':''}> Show grid</label>
+ <p class="hint">${d.nodes.length} shapes, ${d.edges.length} connections. Saved in this browser as you work.</p>
+ <ul class="help">
+ <li><b>Add a shape:</b> drag it from the left, or click it to drop it in the middle.</li>
+ <li><b>Connect:</b> pick a relationship on the left, hover a shape, then drag from one of its blue dots onto another shape.</li>
+ <li><b>Edit text:</b> double-click a shape, or select it and press <kbd>Enter</kbd>.</li>
+ <li><b>Move around:</b> drag empty space to pan, <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + scroll or pinch to zoom, <kbd>Shift</kbd> + drag to select several.</li>
+ <li><b>Shortcuts:</b> <kbd>Del</kbd> delete, <kbd>⌘Z</kbd> undo, <kbd>⌘D</kbd> duplicate, arrows nudge, <kbd>Shift 1</kbd> fit.</li>
+ <li><b>Keep a copy:</b> Export → JSON saves every tab to a file you can open later.</li>
+ </ul>
+ <div class="acts"><button class="btn" data-act="reset">Reload example diagrams</button></div>`;
+ P.innerHTML=h;
+ const dn=$('#f-dname');dn.oninput=()=>{d.name=dn.value;tabs()};dn.onchange=()=>commit();
+ $('#o-snap').onchange=e=>{doc.opts.snap=e.target.checked;commit()};
+ $('#o-grid').onchange=e=>{doc.opts.grid=e.target.checked;$('#gridr').style.display=e.target.checked?'':'none';commit()};
+}
+function bind(o,isNode){
+ $('#props').querySelectorAll('[data-f]').forEach(el=>{
+  const f=el.dataset.f;
+  if(f==='type'){el.onchange=()=>{const old=o.type;o.type=el.value;
+    if(isNode){if(o.type==='interface'&&!o.stereo)o.stereo='interface';if(o.type==='enum'&&!o.stereo)o.stereo='enumeration';if((o.type==='class'||o.type==='abstract')&&(o.stereo==='interface'||o.stereo==='enumeration'))o.stereo='';if(o.type!=='interface'&&old==='interface'&&o.stereo==='interface')o.stereo='';if(o.type!=='enum'&&o.stereo==='enumeration')o.stereo=''}
+    else{curRel=o.type;syncRels();if(!o.label||o.label===(E[old].text||''))o.label=E[o.type].text||'';if(E[o.type].msg&&!o.dy)o.dy=60}
+    commit();render();panel()};return}
+  el.oninput=()=>{o[f]=el.value;if(isNode)autoW(o);render()};el.onchange=()=>commit();
+ });
+}
+$('#props').addEventListener('click',e=>{
+ const fb=e.target.closest('[data-fill]');if(fb){const n=nodeById([...sel][0]);if(n){n.fill=fb.dataset.fill;commit();render();panel()}return}
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='del')del();if(a==='dup'){if(copySel())paste()}if(a==='front')order(true);if(a==='back')order(false);
+ if(a.startsWith('al-'))align(a.slice(3));
+ if(a==='rev'){const ed=edgeById([...sel][0]);if(ed){[ed.from,ed.to]=[ed.to,ed.from];[ed.m1,ed.m2]=[ed.m2,ed.m1];if(E[ed.type].comm)[ed.label,ed.rev]=[ed.rev||'',ed.label];if(isMsg(ed)){const A=nodeById(ed.from),B=nodeById(ed.to);ed.dy+=B.y-A.y}commit();render();panel()}}
+ if(a==='reset'){doc=starter();sel.clear();commit();tabs();render();panel();fitView()}
+});
+
+/* ---------- palette ---------- */
+function relIcon(t){const x=E[t];return `<svg viewBox="0 0 58 16" width="58" height="16" aria-hidden="true"><path class="rl${x.dash===1?' rd':x.dash===2?' rdot':''}" d="M4 8H52"${x.end?` marker-end="url(#m-${x.end})"`:''}${x.start?` marker-start="url(#m-${x.start})"`:''}/></svg>`}
+$('#pal').innerHTML=PAL.map(([g,l])=>`<section><h3>${g}</h3><div class="grid">${l.map(t=>`<button class="item" draggable="true" data-t="${t}" title="${TN[t]}: drag or click to add"><svg viewBox="0 0 32 24" aria-hidden="true">${IC[t]}</svg>${SHORT[t]||TN[t]}</button>`).join('')}</div></section>`).join('')
+ +`<section><h3>Relationships</h3><div class="rels">${RELGROUPS.flatMap(g=>g[1]).map(t=>`<button data-r="${t}" title="${E[t].label}">${relIcon(t)}<span>${E[t].label}</span></button>`).join('')}</div></section>`;
+function syncRels(){document.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===curRel));status()}
+$('#pal').addEventListener('click',e=>{
+ const it=e.target.closest('[data-t]');if(it){addCentre(it.dataset.t);return}
+ const r=e.target.closest('[data-r]');if(r){curRel=r.dataset.r;syncRels();const ed=sel.size===1&&edgeById([...sel][0]);if(ed&&ed.type!==curRel){const old=ed.type;ed.type=curRel;if(!ed.label||ed.label===(E[old].text||''))ed.label=E[curRel].text||'';if(E[curRel].msg&&!ed.dy)ed.dy=60;commit();render();panel()}}
+});
+$('#pal').addEventListener('dragstart',e=>{const it=e.target.closest('[data-t]');if(it){e.dataTransfer.setData('text/plain','uml:'+it.dataset.t);e.dataTransfer.effectAllowed='copy'}});
+
+/* ---------- tabs ---------- */
+function tabs(){
+ $('#tabs').innerHTML=doc.diagrams.map((d,i)=>`<div class="tab${i===doc.cur?' on':''}" data-i="${i}" role="button" tabindex="0" title="Double-click to rename"><span class="tn">${esc(d.name)}</span>${doc.diagrams.length>1?`<button class="x" data-x="${i}" aria-label="Close ${esc(d.name)}">×</button>`:''}</div>`).join('')+`<button class="tab add" id="addTab" data-menu>+ New</button>`;
+ $('#gridr').style.display=doc.opts.grid!==false?'':'none';
+}
+function switchTo(i){if(i===doc.cur)return;doc.cur=i;sel.clear();hoverId=null;tabs();render();panel();fitView();save()}
+$('#tabs').addEventListener('click',e=>{
+ if(e.target.closest('#addTab')){openMenu(e.target.closest('#addTab'),TPL,k=>newDiagram(k),true);return}
+ const x=e.target.closest('[data-x]');if(x){const i=+x.dataset.x;doc.diagrams.splice(i,1);if(doc.cur>=i&&doc.cur>0)doc.cur--;sel.clear();commit();tabs();render();panel();fitView();return}
+ const t=e.target.closest('[data-i]');if(t)switchTo(+t.dataset.i);
+});
+$('#tabs').addEventListener('keydown',e=>{const t=e.target.closest('[data-i]');if(t&&e.target===t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();switchTo(+t.dataset.i)}});
+$('#tabs').addEventListener('dblclick',e=>{const sp=e.target.closest('.tn');if(!sp)return;const i=+sp.parentElement.dataset.i;sp.contentEditable='true';sp.focus();document.getSelection().selectAllChildren(sp);
+ const done=()=>{sp.contentEditable='false';const name=sp.textContent.trim()||'Untitled';if(name!==doc.diagrams[i].name){doc.diagrams[i].name=name;commit()}tabs();panel()};
+ sp.addEventListener('blur',done,{once:true});sp.addEventListener('keydown',k=>{if(k.key==='Enter'){k.preventDefault();sp.blur()}});
+});
+function newDiagram(k){doc.diagrams.push(tpl(k));doc.cur=doc.diagrams.length-1;sel.clear();commit();tabs();render();panel();fitView()}
+
+/* ---------- menus + modal ---------- */
+const TPL=[['blank','Blank diagram'],['class','Class diagram'],['object','Object diagram'],['usecase','Use case diagram'],['sequence','Sequence diagram'],['activity','Activity diagram'],['state','State machine diagram'],['component','Component diagram'],['deployment','Deployment diagram'],['package','Package diagram'],['communication','Communication diagram'],['composite','Composite structure diagram']];
+let menuOwner=null;
+function openMenu(anchor,items,pick,above){
+ const m=$('#menu');if(menuOwner===anchor&&!m.hidden){closeMenu();return}
+ m.innerHTML=items.map(([k,l])=>`<button data-k="${k}">${esc(l)}</button>`).join('');m.hidden=false;menuOwner=anchor;
+ const r=anchor.getBoundingClientRect(),mw=m.offsetWidth,mh=m.offsetHeight;
+ m.style.left=Math.max(8,Math.min(r.left,innerWidth-mw-8))+'px';m.style.top=(above?r.top-mh-6:r.bottom+6)+'px';
+ m.onclick=e=>{const b=e.target.closest('button');if(b){closeMenu();pick(b.dataset.k)}};
+}
+function closeMenu(){$('#menu').hidden=true;menuOwner=null}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#menu')&&!e.target.closest('[data-menu]'))closeMenu()},true);
+function openModal(t,h){$('#mt').textContent=t;$('#mb').innerHTML=h;$('#modal').classList.add('open')}
+function closeModal(){$('#modal').classList.remove('open')}
+$('#mx').onclick=closeModal;$('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal()});
+
+/* ---------- export / import ---------- */
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'diagram';
+let dlNS=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(n=>dlNS=n).catch(()=>{})}catch(e){}
+function dataBlob(u){const [h,b]=u.split(',');const bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.slice(5).split(';')[0]})}
+function download(name,data,btn){
+ if(dlNS){dlNS.save({filename:name,data}).then(()=>{if(btn){btn.textContent='Saved';setTimeout(()=>btn.textContent='Download',1600)}}).catch(err=>{if(btn&&err&&err.code!=='declined')btn.textContent='Download unavailable here'});return}
+ const href=URL.createObjectURL(typeof data==='string'?new Blob([data]):data);const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),4000)}
+function copyText(text,btn,ta){const ok=()=>{const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1400)};
+ try{navigator.clipboard.writeText(text).then(ok).catch(()=>{if(ta){ta.select();try{document.execCommand('copy');ok()}catch(e){}}})}catch(e){if(ta){ta.select();try{document.execCommand('copy');ok()}catch(_){}}}}
+function exportSVG(){const d=D(),b=bounds(d),css=SVGCSS.replace(/var\(--(\w+)\)/g,(m,k)=>LIGHT[k]||'#000');
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${b.w}" height="${b.h}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}"><style>${css}</style><defs>${DEFS}</defs><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="#ffffff"/>${drawDiagram(d,true)}</svg>`}
+function exportPNG(cb){const s=exportSVG(),img=new Image();img.onload=()=>{const c=document.createElement('canvas'),k=2;c.width=img.width*k;c.height=img.height*k;const x=c.getContext('2d');x.scale(k,k);x.drawImage(img,0,0);try{cb(c.toDataURL('image/png'))}catch(e){cb(null)}};img.onerror=()=>cb(null);img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
+const BLOCK='<p class="hint">If nothing downloads, use Copy, or right-click the image and save it.</p>';
+/* ---------- Mermaid export ---------- */
+function toMermaid(d){
+ d.nodes.forEach(fit);
+ const N=d.nodes,by={};N.forEach(n=>by[n.id]=n);const T=new Set(N.map(n=>n.type));
+ const has=(...a)=>a.some(t=>T.has(t)),edges=d.edges.filter(e=>by[e.from]&&by[e.to]);
+ const used=new Set(),ids={};
+ const mid=(n,base)=>{if(ids[n.id])return ids[n.id];if(n.type==='note')base='note';let b=String(base||n.name||n.type).replace(/[^A-Za-z0-9_]/g,'_').replace(/^_+|_+$/g,'').replace(/__+/g,'_').slice(0,28).replace(/_+$/,'')||n.type;if(/^\d/.test(b))b='n'+b;let k=b,i=2;while(used.has(k))k=b+'_'+i++;used.add(k);return ids[n.id]=k};
+ const q=s=>'"'+String(s).replace(/"/g,'#quot;').replace(/\n/g,'<br/>')+'"';
+ const one=s=>String(s).replace(/\n/g,' ').trim();
+ const head=['%% '+one(d.name)+' (exported from UMLboard)'];
+ let kind;
+ if(T.has('lifeline'))kind='sequence';
+ else if(T.has('state'))kind='state';
+ else if(has('action','swimlane')||(has('initial','final','decision','bar')&&!has(...CLS,'object','usecase','actor')))kind='activity';
+ else if(has('actor','usecase'))kind='usecase';
+ else if(edges.some(e=>e.type==='comm'))kind='communication';
+ else if(has('component','provided','required','artifact','node'))kind=has('node')?'deployment':'component';
+ else if(has('structured','part','port'))kind='composite';
+ else if(edges.some(e=>by[e.from].type==='package'||by[e.to].type==='package'))kind='package';
+ else if(has(...CLS,'object'))kind='class';
+ else if(T.has('package'))kind='package';
+ else kind='flow';
+
+ if(kind==='class'){
+  const L=['classDiagram'],mem=l=>l.trim().replace(/^([+\-#~])\s+/,'$1').replace(/\)\s*:\s*/,') ');
+  const cls=n=>{const id=mid(n),lab=n.type==='object'?`["${n.name.replace(/"/g,"'")}"]`:(id!==n.name?`["${n.name.replace(/"/g,"'")}"]`:'');const body=[];
+   const st=n.type==='abstract'?'abstract':n.stereo;if(st)body.push(`<<${st}>>`);lines(n.attrs).concat(n.type==='object'?[]:lines(n.methods)).forEach(l=>body.push(mem(l)));
+   return [`class ${id}${lab}`+(body.length?' {':'')].concat(body.map(b=>'  '+b),body.length?['}']:[])};
+  const pk=N.filter(n=>n.type==='package'),inPk=new Set();
+  pk.forEach(p=>{const kids=N.filter(n=>(CLS.has(n.type)||n.type==='object')&&inside(n,p));if(!kids.length)return;L.push(`namespace ${mid(p)} {`);kids.forEach(k=>{inPk.add(k.id);cls(k).forEach(l=>L.push('  '+l))});L.push('}')});
+  N.filter(n=>(CLS.has(n.type)||n.type==='object')&&!inPk.has(n.id)).forEach(n=>cls(n).forEach(l=>L.push(l)));
+  const AR={association:'--',directed:'-->',inheritance:'--|>',realization:'..|>',dependency:'..>',aggregation:'o--',composition:'*--'};
+  edges.forEach(e=>{const a=by[e.from],b=by[e.to];
+   if(e.type==='anchor'){const nt=a.type==='note'?a:b.type==='note'?b:null,o=nt===a?b:a;if(nt&&o.type!=='note')L.push(`note for ${mid(o)} ${q(one(nt.name))}`);return}
+   if(a.type==='note'||b.type==='note'||a.type==='package'||b.type==='package')return;
+   let r=AR[e.type]||'--';const lb=e.label&&!/^«.*»$/.test(e.label)?' : '+one(e.label):'';
+   L.push(`${mid(a)}${e.m1?` "${e.m1}"`:''} ${r}${e.m2?` "${e.m2}"`:''} ${mid(b)}${lb}`)});
+  N.filter(n=>n.type==='note'&&!edges.some(e=>e.type==='anchor'&&(e.from===n.id||e.to===n.id))).forEach(n=>L.push(`note ${q(one(n.name))}`));
+  if(T.has('object'))head.push('%% Objects are written as classes, so their names are not underlined.');
+  return head.concat(L).join('\n');
+ }
+
+ if(kind==='sequence'){
+  const L=['sequenceDiagram'],ll=N.filter(n=>n.type==='lifeline').sort((a,b)=>a.x-b.x);
+  ll.forEach(n=>L.push(`participant ${mid(n)} as ${one(n.name).replace(/[;#]/g,' ')||mid(n)}`));
+  const ev=[],txt2=s=>one(s).replace(/;/g,',').replace(/#/g,'#35;')||' ';
+  edges.forEach(e=>{const a=by[e.from],b=by[e.to];if(a.type!=='lifeline'||b.type!=='lifeline')return;const ar={sync:'->>',async:'-)',reply:'-->>'}[e.type]||'->>';ev.push([a.y+e.dy,1,`${mid(a)}${ar}${mid(b)}: ${txt2(e.label)}`])});
+  N.filter(n=>n.type==='activation').forEach(n=>{const l=lifeOf(n);if(l.type!=='lifeline')return;ev.push([n.y,0,`activate ${mid(l)}`]);ev.push([n.y+n.h,2,`deactivate ${mid(l)}`])});
+  ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const open={};ev.forEach(([,k,s])=>{const who=s.split(' ')[1];if(k===0)open[who]=(open[who]||0)+1;if(k===2){if(!open[who])return;open[who]--}L.push('  '+s)});
+  return head.concat(L).join('\n');
+ }
+
+ if(kind==='state'){
+  const L=['stateDiagram-v2'],out=id=>edges.filter(e=>e.from===id).length;
+  N.forEach(n=>{
+   if(n.type==='state'){const id=mid(n);if(id!==n.name)L.push(`state ${q(one(n.name))} as ${id}`);lines(n.attrs).forEach(a=>L.push(`${id} : ${a.trim()}`))}
+   else if(n.type==='decision')L.push(`state ${mid(n,'choice')} <<choice>>`);
+   else if(n.type==='bar')L.push(`state ${mid(n,out(n.id)>1?'fork':'join')} <<${out(n.id)>1?'fork':'join'}>>`);
+   else if(n.type==='note'){const e=edges.find(e=>e.type==='anchor'&&(e.from===n.id||e.to===n.id));const o=e&&by[e.from===n.id?e.to:e.from];if(o&&o.type==='state')L.push(`note right of ${mid(o)}`,'  '+one(n.name),'end note')}
+  });
+  edges.forEach(e=>{if(e.type==='anchor')return;const a=by[e.from],b=by[e.to];const s=a.type==='initial'?'[*]':a.type==='final'?null:mid(a),t=b.type==='final'?'[*]':b.type==='initial'?null:mid(b);if(!s||!t||['note','text'].includes(a.type)||['note','text'].includes(b.type))return;L.push(`${s} --> ${t}${e.label?' : '+one(e.label):''}`)});
+  return head.concat(L).join('\n');
+ }
+
+ if(kind==='usecase')head.push('%% Mermaid use case diagrams are still in beta and missing from many renderers, so this is a flowchart.');
+ if(kind==='communication'||kind==='component')head.push('%% Mermaid has no UML '+kind+' diagram, so this is a flowchart.');
+ if(kind==='deployment'||kind==='composite'||kind==='package')head.push('%% Mermaid has no UML '+{deployment:'deployment',composite:'composite structure',package:'package'}[kind]+' diagram, so this is a flowchart with boxed groups.');
+ if(kind==='activity')head.push('%% Activity diagrams are written as Mermaid flowcharts.');
+ const L=[`flowchart ${['usecase','communication','component'].includes(kind)?'LR':'TD'}`],styles=[];
+ const shape=n=>{const id=mid(n),st=n.stereo&&!CLS.has(n.type)?'«'+n.stereo+'»\n':'',nm=n.name||'';
+  switch(n.type){
+   case 'initial':styles.push(`style ${id} fill:#1f2328,stroke:#1f2328`);return `${id}((" "))`;
+   case 'final':styles.push(`style ${id} fill:#1f2328,stroke:#1f2328`);return `${id}(((" ")))`;
+   case 'bar':styles.push(`style ${id} fill:#1f2328,stroke:#1f2328`);return `${id}[" "]`;
+   case 'decision':return `${id}{${q(nm||' ')}}`;
+   case 'action':case 'state':return `${id}(${q(nm)})`;
+   case 'usecase':return `${id}([${q(nm)}])`;
+   case 'actor':return `${id}[${q('«actor»\n'+nm)}]`;
+   case 'provided':return `${id}((${q(nm||' ')}))`;
+   case 'required':return `${id}[${q('«requires»'+(nm?'\n'+nm:''))}]`;
+   case 'port':return `${id}[${q('port: '+nm)}]`;
+   case 'note':return `${id}>${q(nm)}]`;
+   case 'object':return `${id}[${q(nm+(lines(n.attrs).length?'\n'+lines(n.attrs).join('\n'):''))}]`;
+   case 'class':case 'abstract':case 'interface':case 'enum':return `${id}[${q((n.stereo?'«'+n.stereo+'»\n':n.type==='abstract'?'«abstract»\n':'')+nm)}]`;
+   default:return `${id}[${q(st+nm)}]`;
+  }};
+ const cont=N.filter(n=>CONT.has(n.type)),parent={},alias={};
+ const within=(n,c)=>{if(n===c)return false;if(['port','provided','required'].includes(n.type)){const x=n.x+n.w/2,y=n.y+n.h/2;return x>=c.x&&x<=c.x+c.w&&y>=c.y&&y<=c.y+c.h}return inside(n,c)};
+ N.forEach(n=>{let best=null;cont.forEach(c=>{if(within(n,c)&&(!best||c.w*c.h<best.w*best.h))best=c});parent[n.id]=best?best.id:null});
+ N.filter(n=>n.type==='required').forEach(r=>{const pv=N.find(p=>p.type==='provided'&&p.x+p.w/2>=r.x-2&&p.x+p.w/2<=r.x+r.w+2&&p.y+p.h/2>=r.y-2&&p.y+p.h/2<=r.y+r.h+2);if(pv)alias[r.id]=pv.id});
+ if(Object.keys(alias).length)head.push('%% Ball-and-socket pairs become one interface; a dashed arrow means "requires".');
+ const emit=(pid,ind)=>{N.filter(n=>parent[n.id]===pid).forEach(n=>{
+  if(CONT.has(n.type)){const st=n.stereo?'«'+n.stereo+'» ':'';L.push(`${ind}subgraph ${mid(n)}[${q(st+n.name)}]`);emit(n.id,ind+'  ');L.push(`${ind}end`)}
+  else if(n.type!=='text'&&n.type!=='activation'&&!alias[n.id])L.push(ind+shape(n))})};
+ emit(null,'  ');
+ edges.forEach(e=>{let a=by[e.from],b=by[e.to];if(a.type==='text'||b.type==='text')return;
+  if(alias[a.id]||alias[b.id]){const req=alias[a.id]?a:b,other=req===a?b:a;L.push(`  ${mid(other)} -.-> ${mid(by[alias[req.id]])}`);return}
+  const dot=['dependency','include','extend','realization','reply','async','anchor'].includes(e.type),arrow=!['association','aggregation','composition','anchor','comm'].includes(e.type);
+  let lb=e.label||'';if(e.type==='comm')lb=[e.label?'→ '+e.label:'',e.rev?'← '+e.rev:''].filter(Boolean).join('\n');
+  else if(e.m1||e.m2)lb=[e.m1,lb,e.m2].filter(Boolean).join('  ');
+  const ln=dot?(arrow?'-.->':'-.-'):(arrow?'-->':'---');
+  L.push(`  ${mid(a)} ${ln}${lb?'|'+q(lb)+'|':''} ${mid(b)}`)});
+ return head.concat(L,styles.map(s=>'  '+s)).join('\n');
+}
+
+function doExport(k){
+ const d=D(),base=slug(d.name);
+ if(k==='png'){openModal('Export as PNG','<p class="hint">Rendering…</p>');exportPNG(u=>{if(!u){$('#mb').innerHTML='<p>Sorry, this browser could not render the PNG. Try SVG instead.</p>';return}
+  $('#mb').innerHTML=`<img class="prev" src="${u}" alt="Preview of ${esc(d.name)}"><div class="acts"><button class="btn primary" id="dl">Download PNG</button></div>${BLOCK}`;$('#dl').onclick=e=>download(base+'.png',dataBlob(u),e.target)})}
+ if(k==='svg'){const s=exportSVG(),u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+  openModal('Export as SVG',`<img class="prev" src="${u}" alt="Preview of ${esc(d.name)}"><p class="hint">SVG stays sharp at any size and opens in Word, PowerPoint, Figma and draw.io.</p><textarea class="out" id="ex" rows="4" readonly>${esc(s)}</textarea><div class="acts"><button class="btn primary" id="dl">Download SVG</button><button class="btn" id="cp">Copy SVG code</button></div>${BLOCK}`);
+  $('#dl').onclick=e=>download(base+'.svg',s,e.target);$('#cp').onclick=e=>copyText(s,e.target,$('#ex'))}
+ if(k==='mermaid'){const m=toMermaid(d);
+  openModal('Export as Mermaid code',`<p>Paste this into anything that renders Mermaid, such as a GitHub README, a Markdown page or the Mermaid Live Editor. Mermaid lays the diagram out itself, so positions and colours are not kept.</p><textarea class="out" id="ex" rows="14" readonly>${esc(m)}</textarea><div class="acts"><button class="btn primary" id="cp">Copy code</button><button class="btn" id="dl">Download .md</button></div>`);
+  $('#cp').onclick=e=>copyText(m,e.target,$('#ex'));$('#dl').onclick=e=>download(base+'.md','```mermaid\n'+m+'\n```\n',e.target)}
+ if(k==='json'||k==='json1'){const all=k==='json',s=JSON.stringify({app:'umlboard',v:1,diagrams:all?doc.diagrams:[d]});
+  openModal(all?'Save all diagrams':'Save this diagram',`<p>Keep this file somewhere safe. Open it again later with the <b>Open</b> button, or share it with someone else who uses UMLboard.</p><textarea class="out" id="ex" rows="7" readonly>${esc(s)}</textarea><div class="acts"><button class="btn primary" id="dl">Download .json</button><button class="btn" id="cp">Copy</button></div>${BLOCK}`);
+  $('#dl').onclick=e=>download((all?'umlboard-diagrams':base)+'.json',s,e.target);$('#cp').onclick=e=>copyText(s,e.target,$('#ex'))}
+}
+function normD(d){
+ if(!d||!Array.isArray(d.nodes))return null;
+ const nodes=d.nodes.filter(n=>n&&DEF[n.type]).map(n=>{const o=newNode(n.type,0,0);['id','name','stereo','attrs','methods'].forEach(k=>{if(typeof n[k]==='string')o[k]=n[k]});if(['right','left','up','down'].includes(n.dir))o.dir=n.dir;['x','y','w','h'].forEach(k=>{if(Number.isFinite(+n[k]))o[k]=+n[k]});o.fill=/^#[0-9a-f]{3,8}$/i.test(n.fill||'')?n.fill:'';return o});
+ const ids=new Set(nodes.map(n=>n.id));
+ const edges=(Array.isArray(d.edges)?d.edges:[]).filter(e=>e&&E[e.type]&&ids.has(e.from)&&ids.has(e.to)).map(e=>({id:typeof e.id==='string'?e.id:rid(),type:e.type,from:e.from,to:e.to,label:String(e.label??''),rev:String(e.rev??''),m1:String(e.m1??''),m2:String(e.m2??''),route:e.route==='ortho'?'ortho':'straight',dy:+e.dy||0}));
+ return {id:rid(),name:String(d.name||'Imported'),nodes,edges};
+}
+function openImport(){
+ openModal('Open saved diagrams',`<p>Choose a .json file exported from UMLboard, or paste its contents.</p><input type="file" id="imf" accept=".json,application/json"><textarea class="out" id="imt" rows="7" placeholder="…or paste JSON here"></textarea><div class="acts"><button class="btn primary" id="imAdd">Add as new tabs</button><button class="btn" id="imRep">Replace all tabs</button></div><p class="hint" id="imMsg"></p>`);
+ $('#imf').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>$('#imt').value=t)};
+ const go=rep=>{let data;try{data=JSON.parse($('#imt').value)}catch(e){$('#imMsg').textContent='That doesn’t look like a UMLboard file. Check you pasted the whole thing.';return}
+  let ds=Array.isArray(data.diagrams)?data.diagrams:(Array.isArray(data.nodes)?[data]:null);ds=ds?ds.map(normD).filter(Boolean):[];
+  if(!ds.length){$('#imMsg').textContent='No diagrams were found in that file.';return}
+  if(rep){doc.diagrams=ds;doc.cur=0}else{doc.diagrams.push(...ds);doc.cur=doc.diagrams.length-ds.length}
+  sel.clear();commit();closeModal();tabs();render();panel();fitView()};
+ $('#imAdd').onclick=()=>go(false);$('#imRep').onclick=()=>go(true);
+}
+
+/* ---------- example diagrams ---------- */
+function build(name,ns,es){const ids={};const nodes=ns.map(([k,t,x,y,p])=>{const n=newNode(t,x,y,p||{});ids[k]=n.id;return n});return {id:rid(),name,nodes,edges:es.map(([t,a,b,p])=>newEdge(t,ids[a],ids[b],p||{}))}}
+function tpl(k){
+ if(k==='class')return build('Class diagram',[
+  ['p','abstract',190,40,{name:'Person',w:200,attrs:'# name: String\n# email: String',methods:'+ getDetails(): String'}],
+  ['n','note',450,52,{name:'Abstract class names are shown in italics.',w:190,h:60}],
+  ['m','class',40,250,{name:'Member',w:250,attrs:'- memberId: int\n- joined: Date',methods:'+ borrow(b: Book): Loan\n+ returnBook(l: Loan): void'}],
+  ['l','class',330,250,{name:'Librarian',w:220,attrs:'- staffId: int',methods:'+ addBook(b: Book): void'}],
+  ['i','interface',710,250,{name:'Borrowable',w:220,methods:'+ isAvailable(): boolean'}],
+  ['lo','class',40,480,{name:'Loan',w:250,attrs:'- dueDate: Date\n- status: LoanStatus',methods:'+ isOverdue(): boolean'}],
+  ['b','class',420,480,{name:'Book',w:220,attrs:'- isbn: String\n- title: String\n- author: String',methods:'+ isAvailable(): boolean'}],
+  ['c','class',730,480,{name:'Catalogue',w:240,attrs:'- name: String',methods:'+ search(q: String): Book[]'}],
+  ['s','enum',75,690,{name:'LoanStatus',w:170,attrs:'ACTIVE\nRETURNED\nOVERDUE'}],
+ ],[['inheritance','m','p',{route:'ortho'}],['inheritance','l','p',{route:'ortho'}],['anchor','n','p'],['association','m','lo',{m1:'1',m2:'0..*',label:'has'}],['association','lo','b',{m1:'0..*',m2:'1',label:'for'}],['realization','b','i'],['aggregation','c','b',{m2:'0..*'}],['dependency','lo','s']]);
+ if(k==='usecase')return build('Use case diagram',[
+  ['sys','boundary',200,30,{name:'Library system',w:460,h:450}],
+  ['mem','actor',60,200,{name:'Member'}],['lib','actor',750,220,{name:'Librarian'}],
+  ['sc','usecase',235,80,{name:'Search catalogue',w:170}],['bo','usecase',235,190,{name:'Borrow book',w:170}],['re','usecase',235,300,{name:'Return book',w:170}],
+  ['li','usecase',470,130,{name:'Log in',w:160}],['ms','usecase',470,245,{name:'Manage stock',w:160}],['pf','usecase',470,370,{name:'Pay fine',w:160}],
+ ],[['association','mem','sc'],['association','mem','bo'],['association','mem','re'],['association','lib','ms'],['association','lib','li'],['include','bo','li'],['extend','pf','re']]);
+ if(k==='activity')return build('Activity diagram',[
+  ['s','initial',301,30],['a1','action',240,90,{name:'Scan member card'}],['d','decision',293,180,{name:'Card valid?'}],
+  ['er','action',440,176,{name:'Show error',w:130}],['e1','final',489,280],['a2','action',240,270,{name:'Scan book'}],
+  ['f','bar',245,360,{w:140}],['a3','action',140,410,{name:'Update loan record'}],['a4','action',340,410,{name:'Print receipt'}],
+  ['j','bar',245,500,{w:140}],['e2','final',299,550],
+ ],[['flow','s','a1'],['flow','a1','d'],['flow','d','er',{label:'[no]'}],['flow','d','a2',{label:'[yes]'}],['flow','er','e1'],['flow','a2','f'],['flow','f','a3'],['flow','f','a4'],['flow','a3','j'],['flow','a4','j'],['flow','j','e2']]);
+ if(k==='state')return build('State machine',[
+  ['i','initial',50,135],['av','state',130,116,{name:'Available'}],['ol','state',440,108,{name:'On loan',w:190,attrs:'entry / set due date'}],
+  ['ov','state',440,300,{name:'Overdue',w:190,attrs:'do / send reminders'}],['wd','state',130,300,{name:'Withdrawn'}],['f','final',194,450],
+ ],[['flow','i','av'],['flow','av','ol',{label:'borrow'}],['flow','ol','av',{label:'return'}],['flow','ol','ov',{label:'due date passes'}],['flow','ov','av',{label:'return [fine paid]'}],['flow','av','wd',{label:'withdraw'}],['flow','wd','f']]);
+ if(k==='sequence')return build('Sequence diagram',[
+  ['m','lifeline',40,30,{name:':Member',h:420}],['k','lifeline',220,30,{name:':Kiosk',h:420}],['ls','lifeline',400,30,{name:':LoanService',w:130,h:420}],['db','lifeline',600,30,{name:':Database',h:420}],
+  ['ak','activation',273,92,{h:300}],['al','activation',458,132,{h:222}],['ad1','activation',653,172,{h:54}],['ad2','activation',653,262,{h:54}],
+ ],[['sync','m','k',{label:'scanCard(id)',dy:70}],['sync','k','ls',{label:'requestLoan(id, isbn)',dy:110}],['sync','ls','db',{label:'findMember(id)',dy:150}],['reply','db','ls',{label:'member',dy:190}],['sync','ls','db',{label:'saveLoan(loan)',dy:240}],['reply','db','ls',{label:'ok',dy:280}],['reply','ls','k',{label:'loan',dy:316}],['async','k','m',{label:'printReceipt()',dy:352}]]);
+ if(k==='object')return build('Object diagram',[
+  ['m','object',40,110,{name:'jo : Member',w:200,attrs:'memberId = 42\nname = "Jo Smith"'}],
+  ['l1','object',330,40,{name:'loan1 : Loan',w:210,attrs:'dueDate = 2026-12-17\nstatus = ACTIVE'}],
+  ['l2','object',330,200,{name:'loan2 : Loan',w:210,attrs:'dueDate = 2026-12-10\nstatus = OVERDUE'}],
+  ['b1','object',630,40,{name:'dune : Book',w:210,attrs:'isbn = "9780441013593"\ntitle = "Dune"'}],
+  ['b2','object',630,200,{name:'emma : Book',w:210,attrs:'isbn = "9780141439587"\ntitle = "Emma"'}],
+  ['n','note',40,290,{name:'An object diagram is a snapshot: real values at one moment.',w:220,h:60}],
+ ],[['association','m','l1'],['association','m','l2'],['association','l1','b1'],['association','l2','b2']]);
+ if(k==='package')return build('Package diagram',[
+  ['ui','package',40,40,{name:'UI',w:250,h:170}],['kv','class',70,95,{name:'KioskView',w:190,attrs:'',methods:'+ show(): void'}],
+  ['sv','package',360,40,{name:'Services',w:270,h:170}],['ls','class',390,95,{name:'LoanService',w:210,attrs:'',methods:'+ requestLoan(): Loan'}],
+  ['da','package',700,40,{name:'Data',w:270,h:170}],['lr','class',730,95,{name:'LoanRepository',w:210,attrs:'',methods:'+ save(l: Loan): void'}],
+  ['dm','package',360,290,{name:'Domain',w:270,h:150}],['bk','class',390,345,{name:'Book',w:210,attrs:'- title: String',methods:''}],
+ ],[['dependency','ui','sv',{label:'«import»'}],['dependency','sv','da',{label:'«import»'}],['dependency','sv','dm',{label:'«access»'}],['dependency','da','dm',{label:'«access»'}]]);
+ if(k==='component')return build('Component diagram',[
+  ['k','component',40,80,{name:'Kiosk UI'}],['rq1','required',258,103,{dir:'right'}],['pv1','provided',262,107,{name:'ILoan'}],
+  ['ls','component',330,80,{name:'Loan service'}],['rq2','required',568,103,{dir:'right'}],['pv2','provided',572,107,{name:'IData'}],
+  ['db','component',640,80,{name:'Database',stereo:'subsystem'}],
+  ['pr','component',330,260,{name:'Receipt printer'}],
+  ['n','note',40,250,{name:'Ball = interface a component provides. Socket = interface it needs.',w:230,h:70}],
+ ],[['association','k','rq1'],['association','ls','pv1'],['association','ls','rq2'],['association','db','pv2'],['dependency','k','pr',{label:'«use»'}],['anchor','n','k']]);
+ if(k==='deployment')return build('Deployment diagram',[
+  ['srv','node',40,60,{name:'Library server',w:380,h:250}],
+  ['env','node',70,140,{name:'Node.js 22',stereo:'executionEnvironment',w:320,h:145}],
+  ['a1','artifact',110,205,{name:'loan-service.js',w:230}],
+  ['ki','node',540,90,{name:'Self-service kiosk',w:260,h:170}],
+  ['a2','artifact',570,165,{name:'kiosk-app.html',w:190}],
+  ['dbs','node',40,400,{name:'Database server',w:380,h:170}],
+  ['a3','artifact',110,475,{name:'library.db',w:230}],
+ ],[['association','ki','srv',{label:'«HTTPS»'}],['association','srv','dbs',{label:'«TCP/IP»'}]]);
+ if(k==='composite')return build('Composite structure',[
+  ['lib','structured',40,40,{name:'Library',w:580,h:310}],
+  ['web','port',33,173,{name:'web'}],
+  ['ki','part',110,110,{name:'kiosk : Kiosk [1..4]',w:200}],
+  ['de','part',380,110,{name:'desk : LoanDesk',w:200}],
+  ['ca','part',380,240,{name:'catalogue : Catalogue',w:200}],
+  ['dbp','port',613,293,{name:'db'}],
+ ],[['association','web','ki'],['association','ki','de'],['association','de','ca'],['association','ca','dbp']]);
+ if(k==='communication')return build('Communication diagram',[
+  ['m','object',40,80,{name:':Member',w:140,attrs:''}],['k','object',360,80,{name:':Kiosk',w:140,attrs:''}],
+  ['ls','object',350,300,{name:':LoanService',w:160,attrs:''}],['db','object',700,300,{name:':Database',w:150,attrs:''}],
+ ],[['comm','m','k',{label:'1: scanCard(id)',rev:'7: printReceipt()'}],['comm','k','ls',{label:'2: requestLoan(id, isbn)',rev:'6: loan'}],['comm','ls','db',{label:'3: findMember(id)',rev:'4: member'}]]);
+ return {id:rid(),name:'Untitled',nodes:[],edges:[]};
+}
+function starter(){return {v:1,cur:0,opts:{snap:true,grid:true},diagrams:['class','usecase','sequence','activity','state','component','deployment','communication','composite'].map(tpl)}}
+
+/* ---------- toolbar ---------- */
+$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
+$('#bZi').onclick=()=>zoomC(1.2);$('#bZo').onclick=()=>zoomC(1/1.2);$('#bFit').onclick=fitView;
+$('#zl').onclick=()=>{const r=cv.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1/v.k)};
+$('#bNew').onclick=e=>openMenu(e.currentTarget,TPL,newDiagram);
+$('#bOpen').onclick=openImport;
+$('#bExport').onclick=e=>openMenu(e.currentTarget,[['png','PNG image (this diagram)'],['svg','SVG vector (this diagram)'],['mermaid','Mermaid code (this diagram)'],['json1','JSON file (this diagram)'],['json','JSON file (all tabs)']],doExport);
+
+/* ---------- light / dark ---------- */
+const TK='umlboard.theme',root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');
+let themePick=null;try{themePick=localStorage.getItem(TK)}catch(e){}
+function isDark(){const t=themePick||root.dataset.theme;return t?t==='dark':mq.matches}
+function applyTheme(){if(themePick)root.dataset.theme=themePick;const d=isDark();root.classList.toggle('dark',d);const b=$('#bTheme'),l=d?'Switch to light mode':'Switch to dark mode';b.title=l;b.setAttribute('aria-label',l)}
+$('#bTheme').onclick=()=>{themePick=isDark()?'light':'dark';try{localStorage.setItem(TK,themePick)}catch(e){}applyTheme()};
+mq.addEventListener('change',applyTheme);
+new MutationObserver(()=>{if(themePick&&root.dataset.theme!==themePick)root.dataset.theme=themePick;root.classList.toggle('dark',isDark())}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+applyTheme();
+
+/* ---------- start ---------- */
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(saved&&Array.isArray(saved.diagrams)){const ds=saved.diagrams.map(d=>{const n=normD(d);return n})
+ .filter(Boolean);if(ds.length){doc={v:1,cur:Math.min(+saved.cur||0,ds.length-1),opts:{snap:true,grid:true,...(saved.opts||{})},diagrams:ds}}}
+if(!doc)doc=starter();
+hist=[JSON.stringify(doc)];hi=0;
+syncRels();tabs();render();panel();applyView();
+requestAnimationFrame(fitView);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{render()});
+new ResizeObserver(()=>{}).observe(cv);
+}
+</script>
+</body>
+</html>
