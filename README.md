@@ -4,7 +4,7 @@ UMLboard is a free, browser-based tool for drawing UML diagrams. It works like a
 
 It was made for teaching systems analysis and design, so students can get straight to the diagram without signing up for anything.
 
-![UMLboard showing a class diagram for a library system](screenshot.png)
+![UMLboard showing a class diagram for a library system](/screenshot.png)
 
 **Use it online:** https://martinsolent.github.io/umlboard/
 
