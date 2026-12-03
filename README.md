@@ -8,6 +8,8 @@ It was made for teaching systems analysis and design, so students can get straig
 
 **Use it online:** https://martinsolent.github.io/umlboard/
 
+**Watch the promotional video:** [promo.html](promo.html) ([MP4](UMLboard-promo.mp4))
+
 ## What you can draw
 
 UMLboard covers 11 UML diagram types:
