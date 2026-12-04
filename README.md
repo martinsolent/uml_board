@@ -10,6 +10,8 @@ It was made for teaching systems analysis and design, so students can get straig
 
 **Use it online:** https://martinsolent.github.io/uml_broard/
 
+**Download it:** [UMLboard.html](https://martinsolent.github.io/uml_broard/download.html) (one file, runs in your browser without installing anything)
+
 **Promotional video:** [watch it online](https://martinsolent.github.io/uml_broard/promo.html) ([MP4](UMLboard-promo.mp4))
 
 ## What you can draw
@@ -92,11 +94,13 @@ A note on Mermaid: class, sequence and state diagrams become proper Mermaid diag
 
 ## Downloading UMLboard and using it offline
 
-The whole app is a single file, `index.html`. You can download it and run it on your own computer:
+The whole app is a single file. You can download it and run it on your own computer:
 
-1. On this repository's GitHub page, click the green **Code** button and choose **Download ZIP**. You can also open `index.html`, click the download button above the code, and save just that file.
-2. If you downloaded the ZIP, unzip it.
-3. Double-click `index.html`. It opens in your default browser and works the same as the online version.
+1. [Download UMLboard.html](https://martinsolent.github.io/uml_broard/download.html). The download starts by itself.
+2. Find `UMLboard.html` in your Downloads folder and move it somewhere handy if you like.
+3. Double-click it. It opens in your default browser and works the same as the online version.
+
+In this repository the same file is called `index.html`, which is the name GitHub Pages needs. You can also get it, with everything else, from the green **Code** button by choosing **Download ZIP**.
 
 Some things to bear in mind when you use the downloaded copy:
 

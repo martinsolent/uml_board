@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download UMLboard</title>
+<style>
+  :root { --bg: #0d1117; --ink: #e6edf3; --mute: #9198a1; --link: #4493f8; --btn: #0969da; color-scheme: dark; }
+  :root[data-theme="light"] { --bg: #ffffff; --ink: #1f2328; --mute: #59636e; --link: #0969da; color-scheme: light; }
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 48px 24px; line-height: 1.6; color: var(--ink); background: var(--bg); }
+  h1 { margin: 0 0 8px; }
+  p { margin: 12px 0; }
+  .muted { color: var(--mute); }
+  a { color: var(--link); }
+  .btn { display: inline-block; margin: 16px 0; padding: 12px 22px; border-radius: 8px; background: var(--btn); color: #fff; font-weight: 600; text-decoration: none; }
+  .btn:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+  ol { padding-left: 1.3em; }
+</style>
+<script>
+  try { if (localStorage.getItem('umlboard-promo-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
+</script>
+</head>
+<body>
+<h1>Download UMLboard</h1>
+<p>Your download should start in a moment. If it doesn't, use the button.</p>
+<a class="btn" id="dl" href="index.html" download="UMLboard.html">Download UMLboard.html</a>
+<h2>Using it on your computer</h2>
+<ol>
+  <li>Find <strong>UMLboard.html</strong> in your Downloads folder. Move it somewhere handy if you like.</li>
+  <li>Double-click it. It opens in your web browser and works the same as the online version.</li>
+  <li>Your work saves in that browser as you go. Use <strong>Export → JSON</strong> to keep a copy you can open later or on another computer.</li>
+</ol>
+<p class="muted">Nothing you draw is uploaded anywhere. Without an internet connection the app still works, but uses your computer's standard fonts.</p>
+<p><a href="index.html">Use UMLboard online instead</a> · <a href="https://github.com/martinsolent/uml_broard#readme">Read the README</a></p>
+<script>
+  window.addEventListener('load', function () { document.getElementById('dl').click(); });
+</script>
+</body>
+</html>
