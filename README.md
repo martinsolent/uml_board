@@ -8,7 +8,7 @@ It was made for teaching systems analysis and design, so students can get straig
 
 **Use it online:** https://martinsolent.github.io/uml_broard/
 
-**Watch the promotional video:** [promo.html](promo.html) ([MP4](UMLboard-promo.mp4))
+**Promotional video:** [watch it online](https://martinsolent.github.io/uml_broard/promo.html) ([MP4](UMLboard-promo.mp4))
 
 ## What you can draw
 
