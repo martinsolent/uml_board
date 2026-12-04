@@ -1,3 +1,5 @@
+![UMLboard: free UML diagrams in your browser](umlboard-banner.png)
+
 # UMLboard
 
 UMLboard is a free, browser-based tool for drawing UML diagrams. It works like a wireframing board: drag shapes out of a tray, drop them on a canvas, and join them up. There's nothing to install and no account to create, and your work saves in your browser as you go.
